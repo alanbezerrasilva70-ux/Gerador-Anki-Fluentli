@@ -307,3 +307,11 @@ Essas verificações provam o comportamento dos exemplos e regras testados.
 futuras estejam corretas.** Uma revisão profissional de qualidade é um
 processo mensurável de risco, validação e amostragem; não uma promessa de
 perfeição baseada apenas no nome do modelo ou do tradutor.
+
+---
+
+## Atualização de Pipeline (`14/12/2026` — R2 + SQLite Normalizado + Colab Chatterbox)
+
+- [`upload_r2.py`](upload_r2.py): Sincroniza áudios validados para o bucket Cloudflare R2 `fluentli-media-vault` com concorrência configurável (`--workers`) e verificação por tamanho/`ETag`.
+- [`compilar_sqlite_voklara.py`](compilar_sqlite_voklara.py): Compila `anki_principal_v2.tsv` + `cache_traducoes.json` + MP3s locais diretamente em `../assets/voklara_content.sqlite` (`~4,77 MB`, `608` blocos, `8.160` cards normalizados sem HTML legado do Anki).
+- [`colab_teste_chatterbox_9_idiomas.ipynb`](colab_teste_chatterbox_9_idiomas.ipynb): Notebook pronto para Google Colab Free (`GPU T4`) testar a geração de 5 frases × 9 idiomas (`45` MP3s) com **Chatterbox Multilingual (`MIT`)** usando árabe vocalizado com *harakāt*.

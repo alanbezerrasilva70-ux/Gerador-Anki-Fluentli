@@ -181,3 +181,12 @@ Resumo técnico da viabilidade para substituir/evoluir o `EdgeTTS` para **60.000
   - Nunca coloque o catálogo completo nem grave cada clique de flashcard diretamente no Postgres do Supabase (o plano Free tem `500 MB` DB, `5 GB` egress, `50k MAU` e pausa após **7 dias de inatividade**; milhões de leituras/escritas diárias na nuvem forçariam o plano Pro `$25/mês` + excedentes altos de compute/egress).
   - Use **Supabase** apenas para **Auth + status de assinatura + 1 sincronização em lote (*Delta Sync*) por sessão** (XP, ofensiva, resumo de metas).
   - Mídias (`.mp3`) ficam no **Cloudflare R2** (`$0/GB` de egress) com cache local no app (`Cache-Control: immutable`).
+
+---
+
+## 9. Implementação & Scripts Prontos (`14/12/2026`)
+
+- **Compilador SQLite Normalizado (`compilar_sqlite_voklara.py`):** Compila `anki_principal_v2.tsv` + `cache_traducoes.json` + MP3s locais validados em `../assets/voklara_content.sqlite` (`608` blocos, `8.160` cards, `~4,77 MB`), já consumido por `../services/DatabaseService.ts` (`DECK_CONTENT_VERSION = 2`) com preservação de `user_schedule` e histórico SRS via `ATTACH DATABASE`.
+- **Base Offline-First Supabase (`../services/SupabaseService.ts` + `../documentation/SUPABASE_SCHEMA_VOKLARA.sql`):** Pacote `@supabase/supabase-js` (`^2.120.0`) instalado para Auth, assinatura e 1 *Delta Sync* por sessão com RLS, mantendo custo `$0` em modo offline/local enquanto chaves públicas não estiverem configuradas.
+- **Notebook Colab Teste 9 Idiomas (`colab_teste_chatterbox_9_idiomas.ipynb` + `teste_5_frases_9_idiomas.json`):** Pronto para rodar em GPU T4 gratuita no Google Colab e gerar 5 frases × 9 idiomas (`45` MP3s, incluindo árabe vocalizado com *harakāt*) com **Chatterbox Multilingual (`MIT`)** para comparação auditiva.
+- **Guia Ilustrado para Estudos & Escala:** [`../relatório/VOKLARA_GUIA_ARQUITETURA_ESCALA_E_CODIGO.pdf`](../relatório/VOKLARA_GUIA_ARQUITETURA_ESCALA_E_CODIGO.pdf).

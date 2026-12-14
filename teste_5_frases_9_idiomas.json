@@ -1,0 +1,407 @@
+[
+  {
+    "lang": "en",
+    "language_name": "Inglês (en-US)",
+    "id": 1,
+    "filename": "en_1.mp3",
+    "text_tts": "Hello, Mark! I didn't expect to see you here.",
+    "display_text": "Hello, Mark! I didn't expect to see you here.",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "en",
+    "language_name": "Inglês (en-US)",
+    "id": 2,
+    "filename": "en_2.mp3",
+    "text_tts": "Good morning, Paul! I usually buy coffee at this place.",
+    "display_text": "Good morning, Paul! I usually buy coffee at this place.",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "en",
+    "language_name": "Inglês (en-US)",
+    "id": 3,
+    "filename": "en_3.mp3",
+    "text_tts": "It's a great cafe. How's your new job going?",
+    "display_text": "It's a great cafe. How's your new job going?",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "en",
+    "language_name": "Inglês (en-US)",
+    "id": 4,
+    "filename": "en_4.mp3",
+    "text_tts": "Everything's fine, I'm really enjoying the new team.",
+    "display_text": "Everything's fine, I'm really enjoying the new team.",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "en",
+    "language_name": "Inglês (en-US)",
+    "id": 5,
+    "filename": "en_5.mp3",
+    "text_tts": "That's nice! I heard your office is near the park.",
+    "display_text": "That's nice! I heard your office is near the park.",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  },
+  {
+    "lang": "ar",
+    "language_name": "ar",
+    "id": 1,
+    "filename": "ar_1.mp3",
+    "text_tts": "مَرْحَباً، مَارْك! لَمْ أَتَوَقَّعْ رُؤْيَتَكَ هُنَا.",
+    "display_text": "مرحباً، مارك! لم أتوقع رؤيتك هنا.",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "ar",
+    "language_name": "ar",
+    "id": 2,
+    "filename": "ar_2.mp3",
+    "text_tts": "صَبَاحُ الْخَيْرِ، بُول! عَادَةً مَا أَشْتَرِي الْقَهْوَةَ مِنْ هَذَا الْمَكَانِ.",
+    "display_text": "صباح الخير، بول! عادةً ما أشتري القهوة من هذا المكان.",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "ar",
+    "language_name": "ar",
+    "id": 3,
+    "filename": "ar_3.mp3",
+    "text_tts": "إِنَّهُ مَقْهَى رَائِعٌ. كَيْفَ تَسِيرُ وَظِيفَتُكَ الْجَدِيدَةُ؟",
+    "display_text": "إنه مقهى رائع. كيف تسير وظيفتك الجديدة؟",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "ar",
+    "language_name": "ar",
+    "id": 4,
+    "filename": "ar_4.mp3",
+    "text_tts": "كُلُّ شَيْءٍ بِخَيْرٍ، أَنَا أَسْتَمْتِعُ حَقّاً بِالْفَرِيقِ الْجَدِيدِ.",
+    "display_text": "كل شيء بخير، أنا أستمتع حقاً بالفريق الجديد.",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "ar",
+    "language_name": "ar",
+    "id": 5,
+    "filename": "ar_5.mp3",
+    "text_tts": "هَذَا لَطِيفٌ! سَمِعْتُ أَنَّ مَكْتَبَكَ قَرِيبٌ مِنَ الْحَدِيقَةِ.",
+    "display_text": "هذا لطيف! سمعت أن مكتبك قريب من الحديقة.",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  },
+  {
+    "lang": "zh",
+    "language_name": "zh",
+    "id": 1,
+    "filename": "zh_1.mp3",
+    "text_tts": "你好，马克！没想到会在这里见到你。",
+    "display_text": "你好，马克！没想到会在这里见到你。",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "zh",
+    "language_name": "zh",
+    "id": 2,
+    "filename": "zh_2.mp3",
+    "text_tts": "早上好，保罗！我通常在这个地方买咖啡。",
+    "display_text": "早上好，保罗！我通常在这个地方买咖啡。",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "zh",
+    "language_name": "zh",
+    "id": 3,
+    "filename": "zh_3.mp3",
+    "text_tts": "这是一家很棒的咖啡馆。你的新工作怎么样了？",
+    "display_text": "这是一家很棒的咖啡馆。你的新工作怎么样了？",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "zh",
+    "language_name": "zh",
+    "id": 4,
+    "filename": "zh_4.mp3",
+    "text_tts": "一切都很好，我真的很喜欢新团队。",
+    "display_text": "一切都很好，我真的很喜欢新团队。",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "zh",
+    "language_name": "zh",
+    "id": 5,
+    "filename": "zh_5.mp3",
+    "text_tts": "真好！我听说你的办公室在公园附近。",
+    "display_text": "真好！我听说你的办公室在公园附近。",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  },
+  {
+    "lang": "ja",
+    "language_name": "ja",
+    "id": 1,
+    "filename": "ja_1.mp3",
+    "text_tts": "こんにちは、マーク！ここで会うとは思わなかったよ。",
+    "display_text": "こんにちは、マーク！ここで会うとは思わなかったよ。",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "ja",
+    "language_name": "ja",
+    "id": 2,
+    "filename": "ja_2.mp3",
+    "text_tts": "おはよう、ポール！いつもここでコーヒーを買うんだ。",
+    "display_text": "おはよう、ポール！いつもここでコーヒーを買うんだ。",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "ja",
+    "language_name": "ja",
+    "id": 3,
+    "filename": "ja_3.mp3",
+    "text_tts": "素晴らしいカフェだね。新しい仕事はどう？",
+    "display_text": "素晴らしいカフェだね。新しい仕事はどう？",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "ja",
+    "language_name": "ja",
+    "id": 4,
+    "filename": "ja_4.mp3",
+    "text_tts": "全て順調だよ、新しいチームを本当に楽しんでいる。",
+    "display_text": "全て順調だよ、新しいチームを本当に楽しんでいる。",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "ja",
+    "language_name": "ja",
+    "id": 5,
+    "filename": "ja_5.mp3",
+    "text_tts": "それはいいね！あなたのオフィスは公園の近くにあると聞いたよ。",
+    "display_text": "それはいいね！あなたのオフィスは公園の近くにあると聞いたよ。",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  },
+  {
+    "lang": "ru",
+    "language_name": "ru",
+    "id": 1,
+    "filename": "ru_1.mp3",
+    "text_tts": "Привет, Марк! Не ожидал тебя здесь увидеть.",
+    "display_text": "Привет, Марк! Не ожидал тебя здесь увидеть.",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "ru",
+    "language_name": "ru",
+    "id": 2,
+    "filename": "ru_2.mp3",
+    "text_tts": "Доброе утро, Пол! Я обычно покупаю кофе здесь.",
+    "display_text": "Доброе утро, Пол! Я обычно покупаю кофе здесь.",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "ru",
+    "language_name": "ru",
+    "id": 3,
+    "filename": "ru_3.mp3",
+    "text_tts": "Это отличное кафе. Как твоя новая работа?",
+    "display_text": "Это отличное кафе. Как твоя новая работа?",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "ru",
+    "language_name": "ru",
+    "id": 4,
+    "filename": "ru_4.mp3",
+    "text_tts": "Всё отлично, мне очень нравится новая команда.",
+    "display_text": "Всё отлично, мне очень нравится новая команда.",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "ru",
+    "language_name": "ru",
+    "id": 5,
+    "filename": "ru_5.mp3",
+    "text_tts": "Это здорово! Я слышал, твой офис рядом с парком.",
+    "display_text": "Это здорово! Я слышал, твой офис рядом с парком.",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  },
+  {
+    "lang": "de",
+    "language_name": "de",
+    "id": 1,
+    "filename": "de_1.mp3",
+    "text_tts": "Hallo, Mark! Ich hätte nicht erwartet, dich hier zu sehen.",
+    "display_text": "Hallo, Mark! Ich hätte nicht erwartet, dich hier zu sehen.",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "de",
+    "language_name": "de",
+    "id": 2,
+    "filename": "de_2.mp3",
+    "text_tts": "Guten Morgen, Paul! Ich kaufe normalerweise hier Kaffee.",
+    "display_text": "Guten Morgen, Paul! Ich kaufe normalerweise hier Kaffee.",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "de",
+    "language_name": "de",
+    "id": 3,
+    "filename": "de_3.mp3",
+    "text_tts": "Das ist ein tolles Café. Wie läuft dein neuer Job?",
+    "display_text": "Das ist ein tolles Café. Wie läuft dein neuer Job?",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "de",
+    "language_name": "de",
+    "id": 4,
+    "filename": "de_4.mp3",
+    "text_tts": "Alles ist gut, ich genieße das neue Team wirklich.",
+    "display_text": "Alles ist gut, ich genieße das neue Team wirklich.",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "de",
+    "language_name": "de",
+    "id": 5,
+    "filename": "de_5.mp3",
+    "text_tts": "Das ist schön! Ich habe gehört, dein Büro ist in der Nähe des Parks.",
+    "display_text": "Das ist schön! Ich habe gehört, dein Büro ist in der Nähe des Parks.",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  },
+  {
+    "lang": "fr",
+    "language_name": "fr",
+    "id": 1,
+    "filename": "fr_1.mp3",
+    "text_tts": "Bonjour, Marc ! Je ne m'attendais pas à te voir ici.",
+    "display_text": "Bonjour, Marc ! Je ne m'attendais pas à te voir ici.",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "fr",
+    "language_name": "fr",
+    "id": 2,
+    "filename": "fr_2.mp3",
+    "text_tts": "Bonjour, Paul ! J'achète habituellement mon café ici.",
+    "display_text": "Bonjour, Paul ! J'achète habituellement mon café ici.",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "fr",
+    "language_name": "fr",
+    "id": 3,
+    "filename": "fr_3.mp3",
+    "text_tts": "C'est un super café. Comment va ton nouveau travail ?",
+    "display_text": "C'est un super café. Comment va ton nouveau travail ?",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "fr",
+    "language_name": "fr",
+    "id": 4,
+    "filename": "fr_4.mp3",
+    "text_tts": "Tout va bien, j'apprécie vraiment la nouvelle équipe.",
+    "display_text": "Tout va bien, j'apprécie vraiment la nouvelle équipe.",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "fr",
+    "language_name": "fr",
+    "id": 5,
+    "filename": "fr_5.mp3",
+    "text_tts": "C'est sympa ! J'ai entendu dire que ton bureau est près du parc.",
+    "display_text": "C'est sympa ! J'ai entendu dire que ton bureau est près du parc.",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  },
+  {
+    "lang": "es",
+    "language_name": "es",
+    "id": 1,
+    "filename": "es_1.mp3",
+    "text_tts": "¡Hola, Mark! No esperaba verte aquí.",
+    "display_text": "¡Hola, Mark! No esperaba verte aquí.",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "es",
+    "language_name": "es",
+    "id": 2,
+    "filename": "es_2.mp3",
+    "text_tts": "¡Buenos días, Paul! Normalmente compro café en este sitio.",
+    "display_text": "¡Buenos días, Paul! Normalmente compro café en este sitio.",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "es",
+    "language_name": "es",
+    "id": 3,
+    "filename": "es_3.mp3",
+    "text_tts": "Es un gran café. ¿Qué tal tu nuevo trabajo?",
+    "display_text": "Es un gran café. ¿Qué tal tu nuevo trabajo?",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "es",
+    "language_name": "es",
+    "id": 4,
+    "filename": "es_4.mp3",
+    "text_tts": "Todo está bien, estoy disfrutando mucho del nuevo equipo.",
+    "display_text": "Todo está bien, estoy disfrutando mucho del nuevo equipo.",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "es",
+    "language_name": "es",
+    "id": 5,
+    "filename": "es_5.mp3",
+    "text_tts": "¡Qué bien! Oí que tu oficina está cerca del parque.",
+    "display_text": "¡Qué bien! Oí que tu oficina está cerca del parque.",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  },
+  {
+    "lang": "it",
+    "language_name": "it",
+    "id": 1,
+    "filename": "it_1.mp3",
+    "text_tts": "Ciao, Mark! Non mi aspettavo di vederti qui.",
+    "display_text": "Ciao, Mark! Non mi aspettavo di vederti qui.",
+    "pt": "Olá, Mark! Não esperava te ver por aqui."
+  },
+  {
+    "lang": "it",
+    "language_name": "it",
+    "id": 2,
+    "filename": "it_2.mp3",
+    "text_tts": "Buongiorno, Paul! Di solito compro il caffè qui.",
+    "display_text": "Buongiorno, Paul! Di solito compro il caffè qui.",
+    "pt": "Bom dia, Paul! Normalmente compro café neste lugar."
+  },
+  {
+    "lang": "it",
+    "language_name": "it",
+    "id": 3,
+    "filename": "it_3.mp3",
+    "text_tts": "È un ottimo caffè. Come va il tuo nuovo lavoro?",
+    "display_text": "È un ottimo caffè. Come va il tuo nuovo lavoro?",
+    "pt": "É uma ótima cafeteria. Como está indo o emprego novo?"
+  },
+  {
+    "lang": "it",
+    "language_name": "it",
+    "id": 4,
+    "filename": "it_4.mp3",
+    "text_tts": "Tutto bene, mi sto davvero godendo il nuovo team.",
+    "display_text": "Tutto bene, mi sto davvero godendo il nuovo team.",
+    "pt": "Está tudo bem, estou gostando bastante da equipe nova."
+  },
+  {
+    "lang": "it",
+    "language_name": "it",
+    "id": 5,
+    "filename": "it_5.mp3",
+    "text_tts": "Che bello! Ho sentito che il tuo ufficio è vicino al parco.",
+    "display_text": "Che bello! Ho sentito che il tuo ufficio è vicino al parco.",
+    "pt": "Que legal! Fiquei sabendo que seu escritório é perto do parque."
+  }
+]
