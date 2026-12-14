@@ -1,0 +1,83 @@
+{
+  "arquivo_auditado": "H:\\FluentliV2\\Fluentli_Automacao\\cache_traducoes.json",
+  "auditoria_traducoes": {
+    "escopo": "Checagens mecanicas de campos vazios, escrita-alvo e marcadores regionais conhecidos. Nao certifica fidelidade semantica, gramatica nem naturalidade; esses pontos exigem revisao humana.",
+    "contagens": {
+      "ar.frase.campos": 1848,
+      "ar.frase.preenchidos": 1848,
+      "ar.palavra.campos": 1848,
+      "ar.palavra.preenchidos": 1848,
+      "zh_CN.frase.campos": 1850,
+      "zh_CN.frase.preenchidos": 1850,
+      "zh_CN.palavra.campos": 1850,
+      "zh_CN.palavra.preenchidos": 1850,
+      "ja.frase.campos": 1850,
+      "ja.frase.preenchidos": 1850,
+      "ja.palavra.campos": 1850,
+      "ja.palavra.preenchidos": 1850,
+      "ru.frase.campos": 1850,
+      "ru.frase.preenchidos": 1850,
+      "ru.palavra.campos": 1850,
+      "ru.palavra.preenchidos": 1850,
+      "de.frase.campos": 1850,
+      "de.frase.preenchidos": 1850,
+      "de.palavra.campos": 1850,
+      "de.palavra.preenchidos": 1850,
+      "fr_FR.frase.campos": 1850,
+      "fr_FR.frase.preenchidos": 1850,
+      "fr_FR.palavra.campos": 1850,
+      "fr_FR.palavra.preenchidos": 1850,
+      "es_ES.frase.campos": 1850,
+      "es_ES.frase.preenchidos": 1850,
+      "es_ES.palavra.campos": 1850,
+      "es_ES.palavra.preenchidos": 1850,
+      "it.frase.campos": 1850,
+      "it.frase.preenchidos": 1850,
+      "it.palavra.campos": 1850,
+      "it.palavra.preenchidos": 1850
+    },
+    "total_revisoes": 0,
+    "revisoes": []
+  },
+  "escopo": "Romanizações para os quatro idiomas não latinos. Campos formais translit_* não são considerados conteúdo do card.",
+  "metodo": "Cada romanizacao_* foi comparada com o conversor local configurado para seu idioma. translit_* sem romanizacao_* correspondente e verificado como romanizacao legada. A romanizacao chinesa usa selecao de leitura pelo contexto; multiplas leituras possiveis de um caractere isolado nao sao tratadas como erro. Nomes em katakana sao romanizados pela pronuncia japonesa. A correspondencia com o conversor nao certifica, por si so, a qualidade editorial.",
+  "bibliotecas": {
+    "zh_CN": {
+      "translit": "Não aplicável ao mandarim",
+      "romanizacao": "pypinyin (Hanyu Pinyin, tons)"
+    },
+    "ar": {
+      "translit": "Tabela técnica DIN 31635 local (não usada no card)",
+      "romanizacao": "Romanização simplificada a partir de harakāt"
+    },
+    "ja": {
+      "translit": "Não aplicável ao japonês neste modelo",
+      "romanizacao": "SudachiPy/SudachiDict-core + Hepburn"
+    },
+    "ru": {
+      "translit": "Tabela local ISO 9:1995",
+      "romanizacao": "transliterate (idioma ru)"
+    }
+  },
+  "total_campos_auditados": 14796,
+  "total_por_tipo": {
+    "romanizacao": 14796
+  },
+  "total_por_idioma": {
+    "ar": 3696,
+    "zh_CN": 3700,
+    "ja": 3700,
+    "ru": 3700
+  },
+  "total_campos_foneticos_ausentes": 0,
+  "campos_foneticos_ausentes": [],
+  "total_fontes_de_traducao_vazias": 0,
+  "fontes_de_traducao_vazias": [],
+  "total_falhas_de_conversao": 0,
+  "falhas_de_conversao": [],
+  "total_pontos_revisao_manual": 0,
+  "pontos_revisao_manual": [],
+  "total_divergencias": 0,
+  "divergencias_por_idioma": {},
+  "divergencias": []
+}

@@ -19,6 +19,8 @@ jobs:
           pip install -r requirements.txt
 
       - name: Executar a Auditoria e Geração do Anki
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python -u gerador_muti.py
 
       - name: Disponibilizar os Arquivos Prontos para Download

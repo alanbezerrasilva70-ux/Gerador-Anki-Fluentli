@@ -1,3 +1,12 @@
+boto3
 deep-translator
-edge-tts
+edge-tts>=7.4.2
 genanki
+google-genai
+openai
+pydantic
+pypinyin
+python-dotenv
+SudachiPy>=0.6.8,<0.7
+SudachiDict-core>=20250129
+transliterate

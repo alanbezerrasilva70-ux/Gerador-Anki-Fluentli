@@ -3,3 +3,12 @@ __pycache__/
 audios/
 audios_poliglota/
 *.apkg
+.env
+.env.*
+.r2_upload_manifest.json
+.restore-cache-artifact.zip
+.vscode/
+backup_*.json
+*.bak
+* - Copia.json
+tmp*/
