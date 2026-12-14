@@ -16,10 +16,28 @@ ARQUIVO_ANKI = os.path.join(BASE_DIR, 'anki_principal_v2.tsv')
 
 # Vozes Profissionais Premium (Microsoft Azure Neural)
 VOZ_INGLES = 'en-US-AndrewNeural'      
+VOZES_INGLES = (
+    'en-US-BrianMultilingualNeural',
+    'en-US-AvaMultilingualNeural',
+    'en-US-ChristopherNeural',
+    'en-US-EmmaMultilingualNeural',
+    'en-US-AndrewMultilingualNeural',
+    'en-US-JennyNeural',
+)
 VOZ_PORTUGUES = 'pt-BR-ThalitaNeural' 
 
 TOTAL_BLOCOS = 608
 FRASES_POR_BLOCO = 10
+
+
+def selecionar_voz_ingles(id_cartao, frases_por_bloco=FRASES_POR_BLOCO):
+    """Alterna vozes masculinas e femininas de inglês americano por bloco de 10 cartas."""
+    try:
+        indice_cartao = max(1, int(id_cartao)) - 1
+    except (TypeError, ValueError):
+        indice_cartao = 0
+    bloco_idx = indice_cartao // max(1, int(frases_por_bloco))
+    return VOZES_INGLES[bloco_idx % len(VOZES_INGLES)]
 TOTAL_CARTOES = TOTAL_BLOCOS * FRASES_POR_BLOCO
 REGEX_BLOCO = re.compile(r'\bBloco\s*:?\s*(\d+)\b', re.IGNORECASE)
 REGEX_TEMA = re.compile(
@@ -289,7 +307,7 @@ async def processar_blocos():
 
         await gerar_audio(
             cartao['Frase_EN'],
-            VOZ_INGLES,
+            selecionar_voz_ingles(id_cartao),
             os.path.join(PASTA_AUDIOS, nome_audio_en),
         )
         await gerar_audio(

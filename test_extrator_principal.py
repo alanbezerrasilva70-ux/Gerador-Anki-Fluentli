@@ -38,6 +38,32 @@ class ExtrairCartoesTests(unittest.TestCase):
                 list(range(primeiro_id, ultimo_id + 1)),
             )
 
+    def test_selecionar_voz_ingles_alterna_masculino_e_feminino_por_bloco(self):
+        self.assertEqual(
+            {extrator_principal.selecionar_voz_ingles(i) for i in range(1, 11)},
+            {'en-US-BrianMultilingualNeural'},
+        )
+        self.assertEqual(
+            {extrator_principal.selecionar_voz_ingles(i) for i in range(11, 21)},
+            {'en-US-AvaMultilingualNeural'},
+        )
+        self.assertEqual(
+            extrator_principal.selecionar_voz_ingles(21),
+            'en-US-ChristopherNeural',
+        )
+        self.assertEqual(
+            extrator_principal.selecionar_voz_ingles(31),
+            'en-US-EmmaMultilingualNeural',
+        )
+        self.assertEqual(
+            extrator_principal.selecionar_voz_ingles(41),
+            'en-US-AndrewMultilingualNeural',
+        )
+        self.assertEqual(
+            extrator_principal.selecionar_voz_ingles(51),
+            'en-US-JennyNeural',
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

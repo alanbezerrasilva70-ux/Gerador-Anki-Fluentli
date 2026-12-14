@@ -1649,5 +1649,61 @@ class ExtrairPartesLinhaTests(unittest.TestCase):
             )
 
 
+class RotacaoVozBlocoTests(unittest.TestCase):
+    def test_selecionar_voz_bloco_mantem_consistencia_no_bloco_e_alterna_genero(self):
+        gerador = importlib.import_module('gerador_muti')
+        for lang, config in gerador.IDIOMAS_CONFIG.items():
+            vozes = config.get('vozes', [])
+            self.assertGreaterEqual(len(vozes), 2, msg=f'{lang} precisa de par masculino/feminino')
+            bloco_1 = {gerador.selecionar_voz_bloco(i, config) for i in range(1, 11)}
+            bloco_2 = {gerador.selecionar_voz_bloco(i, config) for i in range(11, 21)}
+            self.assertEqual(bloco_1, {vozes[0]})
+            self.assertEqual(bloco_2, {vozes[1]})
+            self.assertNotEqual(bloco_1, bloco_2)
+
+    def test_audio_cache_frases_arabe_usa_forma_vocalizada_e_voz_do_bloco(self):
+        gerador = importlib.import_module('gerador_muti')
+        chamadas = []
+
+        async def fake_gerar(texto, caminho, voz, rate='+0%'):
+            chamadas.append((texto, os.path.basename(caminho), voz))
+
+        cache = {
+            '1_Hello_ar': 'مرحبا',
+            'vocalizada_1_Hello_ar': 'مَرْحَبًا',
+            '11_World_ar': 'عالم',
+            'vocalizada_11_World_ar': 'عَالَمٌ',
+        }
+        registros = [
+            {'ID': '1', 'Frase_EN': 'Hello', 'Palavra_EN': 'hi'},
+            {'ID': '11', 'Frase_EN': 'World', 'Palavra_EN': 'earth'},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            caminho_tsv = os.path.join(tmp, 'teste.tsv')
+            with open(caminho_tsv, 'w', encoding='utf-8') as f:
+                f.write('')
+            with (
+                patch.object(gerador, 'validar_base_anki', return_value=registros),
+                patch.object(gerador, 'gerar_audio_com_insistencia', side_effect=fake_gerar),
+            ):
+                estat = asyncio.run(
+                    gerador.gerar_audios_frases_do_cache(
+                        caminho_tsv,
+                        cache=cache,
+                        diretorio_base=tmp,
+                        idiomas={'ar'},
+                        concorrencia=2,
+                    )
+                )
+
+        self.assertEqual(
+            chamadas,
+            [
+                ('مَرْحَبًا', 'ar_1.mp3', 'ar-SA-HamedNeural'),
+                ('عَالَمٌ', 'ar_11.mp3', 'ar-SA-ZariyahNeural'),
+            ],
+        )
+
+
 if __name__ == '__main__':
     unittest.main()

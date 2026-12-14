@@ -19,7 +19,7 @@ RAIZ_PROJETO = os.path.dirname(DIRETORIO_BASE)
 TSV_PADRAO = os.path.join(DIRETORIO_BASE, 'anki_principal_v2.tsv')
 CACHE_PADRAO = os.path.join(DIRETORIO_BASE, 'cache_traducoes.json')
 SAIDA_SQLITE_PADRAO = os.path.join(RAIZ_PROJETO, 'assets', 'voklara_content.sqlite')
-CONTENT_VERSION = '2'
+CONTENT_VERSION = '3'
 SCHEMA_VERSION = '1'
 
 _RE_AUDIO_HASH = re.compile(r'^([a-z]{2}_(?:\d+|palavra_\d+))-[a-f0-9]{40}(\.[^.]+)$', re.I)

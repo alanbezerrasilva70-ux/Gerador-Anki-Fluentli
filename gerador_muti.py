@@ -137,15 +137,35 @@ from sudachipy.tokenizer import Tokenizer
 # 1. DICIONÁRIO DE IDIOMAS E VOZES NEURAIS (ALTA QUALIDADE / NATIVAS)
 # ==========================================
 IDIOMAS_CONFIG = {
-    "ar": {"nome": "Árabe padrão moderno", "code": "ar", "target": "Modern Standard Arabic (الفصحى), not a regional dialect", "voz": "ar-SA-HamedNeural"},
-    "zh": {"nome": "Mandarim da China continental", "code": "zh-CN", "locale": "zh-CN", "cache_key": "zh_CN", "target": "Standard Mandarin as used in mainland China, Simplified Chinese characters (zh-CN)", "voz": "zh-CN-XiaoxiaoNeural"},
-    "ja": {"nome": "Japonês do Japão", "code": "ja", "locale": "ja-JP", "target": "Standard Japanese as used in Japan (ja-JP / Hyōjungo), not a regional dialect", "voz": "ja-JP-NanamiNeural"},
-    "ru": {"nome": "Russo", "code": "ru", "locale": "ru-RU", "target": "Standard Russian as used in Russia (ru-RU)", "voz": "ru-RU-SvetlanaNeural"},
-    "de": {"nome": "Alemão", "code": "de", "locale": "de-DE", "target": "Standard German as used in Germany (de-DE, Bundesdeutsch with ß), not Austrian or Swiss German", "voz": "de-DE-KillianNeural"},
-    "fr": {"nome": "Francês da França", "code": "fr", "locale": "fr-FR", "cache_key": "fr_FR", "target": "French as used in France (fr-FR), not Canadian French", "voz": "fr-FR-DeniseNeural"},
-    "es": {"nome": "Espanhol da Espanha", "code": "es", "locale": "es-ES", "cache_key": "es_ES", "target": "Spanish as used in Spain (es-ES), not Latin American Spanish", "voz": "es-ES-ElviraNeural"},
-    "it": {"nome": "Italiano", "code": "it", "locale": "it-IT", "target": "Standard Italian as used in Italy (it-IT), not Swiss Italian or regional dialect", "voz": "it-IT-IsabellaNeural"},
+    "ar": {"nome": "Árabe padrão moderno", "code": "ar", "target": "Modern Standard Arabic (الفصحى), not a regional dialect", "voz": "ar-SA-HamedNeural", "vozes": ["ar-SA-HamedNeural", "ar-SA-ZariyahNeural"]},
+    "zh": {"nome": "Mandarim da China continental", "code": "zh-CN", "locale": "zh-CN", "cache_key": "zh_CN", "target": "Standard Mandarin as used in mainland China, Simplified Chinese characters (zh-CN)", "voz": "zh-CN-XiaoxiaoNeural", "vozes": ["zh-CN-YunxiNeural", "zh-CN-XiaoxiaoNeural", "zh-CN-YunjianNeural", "zh-CN-XiaoyiNeural"]},
+    "ja": {"nome": "Japonês do Japão", "code": "ja", "locale": "ja-JP", "target": "Standard Japanese as used in Japan (ja-JP / Hyōjungo), not a regional dialect", "voz": "ja-JP-NanamiNeural", "vozes": ["ja-JP-KeitaNeural", "ja-JP-NanamiNeural"]},
+    "ru": {"nome": "Russo", "code": "ru", "locale": "ru-RU", "target": "Standard Russian as used in Russia (ru-RU)", "voz": "ru-RU-SvetlanaNeural", "vozes": ["ru-RU-DmitryNeural", "ru-RU-SvetlanaNeural"]},
+    "de": {"nome": "Alemão", "code": "de", "locale": "de-DE", "target": "Standard German as used in Germany (de-DE, Bundesdeutsch with ß), not Austrian or Swiss German", "voz": "de-DE-KillianNeural", "vozes": ["de-DE-ChristophNeural", "de-DE-TanjaNeural"]},
+    "fr": {"nome": "Francês da França", "code": "fr", "locale": "fr-FR", "cache_key": "fr_FR", "target": "French as used in France (fr-FR), not Canadian French", "voz": "fr-FR-DeniseNeural", "vozes": ["fr-FR-YvesNeural", "fr-FR-YvetteNeural"]},
+    "es": {"nome": "Espanhol da Espanha", "code": "es", "locale": "es-ES", "cache_key": "es_ES", "target": "Spanish as used in Spain (es-ES), not Latin American Spanish", "voz": "es-ES-ElviraNeural", "vozes": ["es-ES-AlvaroNeural", "es-ES-ElviraNeural"]},
+    "it": {"nome": "Italiano", "code": "it", "locale": "it-IT", "target": "Standard Italian as used in Italy (it-IT), not Swiss Italian or regional dialect", "voz": "it-IT-IsabellaNeural", "vozes": ["it-IT-DiegoNeural", "it-IT-IsabellaNeural"]},
 }
+
+VOZES_INGLES_EUA = (
+    "en-US-BrianMultilingualNeural",
+    "en-US-AvaMultilingualNeural",
+    "en-US-ChristopherNeural",
+    "en-US-EmmaMultilingualNeural",
+    "en-US-AndrewMultilingualNeural",
+    "en-US-JennyNeural",
+)
+
+
+def selecionar_voz_bloco(numero_registro, config, frases_por_bloco=10):
+    """Alterna vozes masculina e feminina de forma determinística a cada bloco de 10 cartas."""
+    vozes = config.get("vozes") or [config["voz"]]
+    try:
+        indice_cartao = max(1, int(numero_registro)) - 1
+    except (TypeError, ValueError):
+        indice_cartao = 0
+    bloco_idx = indice_cartao // max(1, int(frases_por_bloco))
+    return vozes[bloco_idx % len(vozes)]
 
 
 def normalizar_codigo_idioma(lang: str) -> str:
@@ -3114,6 +3134,13 @@ async def _gerar_audios_cache_tipo(
         if not valor_cache_traducao_valido(texto):
             return numero, 'ignorado'
 
+        texto_tts = texto
+        if tipo == 'frase' and lang == 'ar':
+            vocalizada = dados_cache.get(f'vocalizada_{chave}')
+            if valor_cache_traducao_valido(vocalizada):
+                texto_tts = vocalizada
+
+        voz_bloco = selecionar_voz_bloco(numero, config)
         caminho_audio = os.path.join(pastas_idiomas[lang], nome_arquivo)
         existente = (
             os.path.isfile(caminho_audio)
@@ -3122,9 +3149,9 @@ async def _gerar_audios_cache_tipo(
         try:
             async with semaforo:
                 await gerar_audio_com_insistencia(
-                    texto,
+                    texto_tts,
                     caminho_audio,
-                    config['voz'],
+                    voz_bloco,
                     rate=rate,
                 )
         except Exception as erro:
