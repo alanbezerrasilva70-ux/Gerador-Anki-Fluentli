@@ -69,7 +69,7 @@ Para conferir quantos cartões já estão traduzidos por idioma no `cache_traduc
 
 ```powershell
 cd h:\FluentliV2\Fluentli_Automacao
-.\.venv\Scripts\python.exe -c "import json, gerador_muti as g; regs=g.validar_base_anki(open('anki_principal_v2.tsv',encoding='utf-8').readlines()); c=json.load(open('cache_traducoes.json',encoding='utf-8')); print({l: sum(1 for r in regs if g.valor_cache_traducao_valido(c.get(f\"{r['ID']}_{r['Frase_EN']}_{cfg.get('cache_key',l)}\"))) for l,cfg in g.IDIOMAS_CONFIG.items()})"
+.\.venv\Scripts\python.exe -c "import json, os; langs=[('ar','ar'),('zh','zh_CN'),('ja','ja'),('ru','ru'),('de','de'),('fr','fr_FR'),('es','es_ES'),('it','it')]; lines=open('anki_principal_v2.tsv',encoding='utf-8').readlines(); c=json.load(open('cache_traducoes.json',encoding='utf-8')); print({l: sum(1 for i,ln in enumerate(lines,1) if (c.get(f'{i}_{ln.split(chr(9))[4].strip()}_{ck}') or '').strip()) for l,ck in langs})"
 ```
 
 ---
