@@ -75,16 +75,17 @@ client = (
     OpenAI(
         api_key=_API_KEY_ATIVA,
         base_url=_BASE_URL_ATIVA,
+        timeout=120.0,
     )
     if _API_KEY_ATIVA
     else None
 )
 
 MODELOS_HIBRIDOS_NANOGPT = {
-    'ar': os.getenv("NANOGPT_MODEL_AR", "google/gemini-3-flash-preview").strip(),
+    'ar': os.getenv("NANOGPT_MODEL_AR", "gemini-2.5-flash-lite").strip(),
     'ja': os.getenv("NANOGPT_MODEL_JA", "google/gemini-3-flash-preview").strip(),
-    'fr': os.getenv("NANOGPT_MODEL_FR", "openai/gpt-5-mini").strip(),
-    'es': os.getenv("NANOGPT_MODEL_ES", "openai/gpt-5-mini").strip(),
+    'fr': os.getenv("NANOGPT_MODEL_FR", "openai/gpt-4o-mini").strip(),
+    'es': os.getenv("NANOGPT_MODEL_ES", "openai/gpt-4o-mini").strip(),
     'zh': os.getenv("NANOGPT_MODEL_ZH", "deepseek/deepseek-v4.1-flash").strip(),
     'ru': os.getenv("NANOGPT_MODEL_RU", "deepseek/deepseek-v4.1-flash").strip(),
     'de': os.getenv("NANOGPT_MODEL_DE", "deepseek/deepseek-v4.1-flash").strip(),
@@ -1816,7 +1817,11 @@ def gerar_transliteracao(
 # ==============================================================================
 # 4. FUNÇÃO DE AUDITORIA LINGUÍSTICA
 # ==============================================================================
-def _validar_leitura_kana_japonesa(valor: str, campo: str) -> None:
+def _validar_leitura_kana_japonesa(
+    valor: str,
+    campo: str,
+    texto_referencia: str = '',
+) -> None:
     if (
         not isinstance(valor, str)
         or not re.search(r'[\u3040-\u30ff]', valor)
@@ -1826,6 +1831,17 @@ def _validar_leitura_kana_japonesa(valor: str, campo: str) -> None:
             f'O campo {campo} precisa conter somente a leitura '
             'japonesa em kana para a romanização.'
         )
+    if campo == 'frase_leitura_kana' and isinstance(texto_referencia, str):
+        ref_limpo = re.sub(r'[\s\W_]+', '', texto_referencia)
+        kana_limpo = re.sub(r'[\s\W_]+', '', valor)
+        if '〜' in valor and '〜' not in texto_referencia:
+            raise ValueError(
+                'O campo frase_leitura_kana trouxe marcador de palavra em vez da frase completa.'
+            )
+        if len(ref_limpo) >= 12 and len(kana_limpo) < int(len(ref_limpo) * 0.55):
+            raise ValueError(
+                'O campo frase_leitura_kana veio truncado ou resumido em relação à frase traduzida.'
+            )
 
 
 _RE_EMOJI = re.compile(
@@ -1888,7 +1904,12 @@ def validar_resultado_traducao(
             'palavra_leitura_kana',
         }
         if leitura_japonesa_obrigatoria:
-            _validar_leitura_kana_japonesa(valor, campo)
+            texto_ref = (
+                resultado.get('frase_traduzida', '')
+                if campo == 'frase_leitura_kana'
+                else resultado.get('palavra_traduzida', '')
+            )
+            _validar_leitura_kana_japonesa(valor, campo, texto_ref)
         if campo in {'frase_traduzida', 'palavra_traduzida'}:
             if not valor.strip():
                 raise ValueError(f'O campo {campo} veio vazio.')
@@ -2007,6 +2028,7 @@ def chamar_ia_com_fallback(prompt: str, modelo: str | None = None) -> str:
         return chamar_lmstudio(prompt, instrucao_sistema)
 
     retentou_cota_temporaria = False
+    tentativas_429 = 0
     tentativas_servidor = 0
     while True:
         try:
@@ -2025,7 +2047,6 @@ def chamar_ia_com_fallback(prompt: str, modelo: str | None = None) -> str:
         except Exception as erro_api:
             status_http = getattr(erro_api, 'status_code', None)
             if status_http == 429:
-                GEMINI_COTA_ESGOTADA = True
                 detalhes = str(erro_api)
                 espera = re.search(
                     r'Please retry in\s+([0-9hms.]+)',
@@ -2033,6 +2054,27 @@ def chamar_ia_com_fallback(prompt: str, modelo: str | None = None) -> str:
                     flags=re.IGNORECASE,
                 )
                 segundos_espera = _segundos_ate_retentativa(detalhes)
+                cota_diaria_explicita = (
+                    'free_tier' in detalhes.casefold()
+                    or 'resource_exhausted' in detalhes.casefold()
+                    or segundos_espera is not None
+                )
+                if (
+                    PROVEDOR_IA != 'gemini'
+                    and not cota_diaria_explicita
+                    and cliente_lmstudio is None
+                    and tentativas_429 < 4
+                ):
+                    tentativas_429 += 1
+                    atraso_429 = min(30.0, 3.0 * (2 ** (tentativas_429 - 1)))
+                    print(
+                        f'    [!] Limite temporário ({PROVEDOR_IA}); aguardando '
+                        f'{atraso_429:.1f}s antes de retentar '
+                        f'({tentativas_429}/4)...'
+                    )
+                    time.sleep(atraso_429)
+                    continue
+                GEMINI_COTA_ESGOTADA = True
                 if (
                     cliente_lmstudio is None
                     and not retentou_cota_temporaria
@@ -2116,7 +2158,8 @@ def reparar_vocalizacao_arabe(
     - Frase: "{frase_traduzida}"
     - Palavra: "{palavra_traduzida}"
     """
-    texto_json = chamar_ia_com_fallback(prompt)
+    modelo_ar = modelo_para_idioma_hibrido('ar') if PROVEDOR_IA == 'nanogpt' else None
+    texto_json = chamar_ia_com_fallback(prompt, modelo=modelo_ar)
     resposta = json.loads(texto_json)
     if not isinstance(resposta, dict):
         raise ValueError('A resposta da vocalização árabe precisa ser um objeto JSON.')
@@ -2169,7 +2212,8 @@ def traduzir_tudo_com_ia(frase_en: str, palavra_en: str, idioma_destino: str) ->
        emojis ou avisos de erro. Use Espanhol da Espanha (es-ES) e Francês da França (fr-FR).
     """
 
-    texto_json = chamar_ia_com_fallback(prompt)
+    modelo_ar = modelo_para_idioma_hibrido('ar') if PROVEDOR_IA == 'nanogpt' else None
+    texto_json = chamar_ia_com_fallback(prompt, modelo=modelo_ar)
     try:
         resultado = json.loads(_extrair_json_bruto(texto_json))
         return validar_resultado_traducao(
@@ -2218,7 +2262,8 @@ def traduzir_lote_com_ia(itens: list[dict], modelo: str | None = None) -> list[d
     {json.dumps(entradas_prompt, ensure_ascii=False)}
     """
 
-    texto_json = chamar_ia_com_fallback(prompt) if modelo is None else chamar_ia_com_fallback(prompt, modelo=modelo)
+    modelo_ar = modelo_para_idioma_hibrido('ar') if PROVEDOR_IA == 'nanogpt' else None
+    texto_json = chamar_ia_com_fallback(prompt, modelo=modelo_ar) if modelo is None else chamar_ia_com_fallback(prompt, modelo=modelo)
     try:
         payload = json.loads(_extrair_json_bruto(texto_json))
     except json.JSONDecodeError:
@@ -2272,7 +2317,8 @@ def revisar_lote_com_ia(itens: list[dict]) -> list[dict]:
     Entradas:
     {json.dumps(entradas_prompt, ensure_ascii=False)}
     """
-    texto_json = chamar_ia_com_fallback(prompt)
+    modelo_ar = modelo_para_idioma_hibrido('ar') if PROVEDOR_IA == 'nanogpt' else None
+    texto_json = chamar_ia_com_fallback(prompt, modelo=modelo_ar)
     try:
         payload = json.loads(texto_json)
     except json.JSONDecodeError as erro:
@@ -2616,10 +2662,12 @@ def cache_idioma_completo(registro: dict, lang: str, cache: dict) -> bool:
             _validar_leitura_kana_japonesa(
                 leitura_frase,
                 'frase_leitura_kana',
+                frase,
             )
             _validar_leitura_kana_japonesa(
                 leitura_palavra,
                 'palavra_leitura_kana',
+                palavra,
             )
             gerar_campos_foneticos(frase, lang, leitura_frase)
             gerar_campos_foneticos(palavra, lang, leitura_palavra)

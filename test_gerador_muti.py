@@ -1906,7 +1906,8 @@ class NanoGPTMultiProviderAndGuardsTests(unittest.TestCase):
         self.assertEqual(
             modelos_chamados,
             [
-                ('google/gemini-3-flash-preview', ['ar', 'ja']),
+                ('gemini-2.5-flash-lite', ['ar']),
+                ('google/gemini-3-flash-preview', ['ja']),
                 ('deepseek/deepseek-v4.1-flash', ['de']),
             ],
         )
@@ -1929,6 +1930,69 @@ class NanoGPTMultiProviderAndGuardsTests(unittest.TestCase):
                 'HTTP 402',
             ):
                 gerador.chamar_ia_com_fallback('prompt')
+
+    def test_nanogpt_429_temporario_faz_backoff_e_recupera(self):
+        gerador = importlib.import_module('gerador_muti')
+
+        class RateLimitError(Exception):
+            status_code = 429
+
+        resposta_ok = type(
+            'Resposta',
+            (),
+            {
+                'choices': [
+                    type(
+                        'Escolha',
+                        (),
+                        {
+                            'message': type(
+                                'Mensagem',
+                                (),
+                                {'content': '{"traducoes": []}'},
+                            )(),
+                        },
+                    )(),
+                ],
+            },
+        )()
+        cliente_falso = Mock()
+        cliente_falso.chat.completions.create.side_effect = [
+            RateLimitError('Too many requests'),
+            RateLimitError('Too many requests'),
+            resposta_ok,
+        ]
+        with (
+            patch.object(gerador, 'PROVEDOR_IA', 'nanogpt'),
+            patch.object(gerador, 'client', cliente_falso),
+            patch.object(gerador, 'cliente_lmstudio', None),
+            patch.object(gerador, 'GEMINI_COTA_ESGOTADA', False),
+            patch.object(gerador.time, 'sleep') as dormir,
+        ):
+            texto = gerador.chamar_ia_com_fallback('prompt')
+
+        self.assertEqual(texto, '{"traducoes": []}')
+        self.assertEqual(cliente_falso.chat.completions.create.call_count, 3)
+        self.assertEqual(
+            [c.args[0] for c in dormir.call_args_list],
+            [3.0, 6.0],
+        )
+
+    def test_validacao_rejeita_kana_japonesa_truncada_da_palavra(self):
+        gerador = importlib.import_module('gerador_muti')
+        invalido = {
+            'frase_traduzida': 'サムソナイトというブランドの、大きくて黒いスーツケースです。',
+            'palavra_traduzida': 'ブランド',
+            'frase_vocalizada': '',
+            'palavra_vocalizada': '',
+            'frase_leitura_kana': 'ブランド',
+            'palavra_leitura_kana': 'ブランド',
+        }
+        with self.assertRaisesRegex(ValueError, 'truncado'):
+            gerador.validar_resultado_traducao(
+                invalido,
+                'Standard Japanese as used in Japan',
+            )
 
 
 if __name__ == '__main__':
