@@ -32,9 +32,11 @@ Copy-Item "h:\FluentliV2\Fluentli_Automacao\anki_principal_v2.tsv" "h:\FluentliV
 
 ---
 
-## 3. Traduzir Novos Blocos com Gemini (`1851..6080`)
+## 3. Traduzir Novos Blocos (`1851..6080`) Sem Desperdiçar Cota
 
 O `gerador_muti.py` salva o progresso no `cache_traducoes.json` a cada lote e pula automaticamente o que já está traduzido:
+
+> **Dica anti-bloqueio:** evite `--lote 100` com todos os 8 idiomas (`100 × 8 = 800` itens num único JSON). Se o JSON gigante quebrar, o script cai em *"isolando itens individualmente..."* e dispara até **800 chamadas individuais**, torrando sua cota diária (RPD) na hora. Prefira `--lote 10` (`80` itens) ou `--lote 20` (`160` itens) — ou separe por idioma (`--idiomas ja --lote 40`).
 
 ```powershell
 cd h:\FluentliV2\Fluentli_Automacao
@@ -42,34 +44,58 @@ cd h:\FluentliV2\Fluentli_Automacao
 # Avançar em etapas seguras (recomendado quando usa cota gratuita do Gemini):
 .\.venv\Scripts\python.exe gerador_muti.py --lote 10 --ate-id 2500 --pular-audios
 
-# Exemplo continuando até o fim da base (6.080):
-.\.venv\Scripts\python.exe gerador_muti.py --lote 10 --ate-id 6080 --pular-audios
+# Lote intermediário para gastar menos requisições por dia (~202 chamadas para o restante):
+.\.venv\Scripts\python.exe gerador_muti.py --lote 20 --ate-id 6080 --pular-audios
 
-# Rodar apenas idiomas específicos (opcional):
-.\.venv\Scripts\python.exe gerador_muti.py --lote 10 --ate-id 6080 --idiomas ar,ja --pular-audios
+# Rodar apenas idiomas específicos (ex.: menos erros em kana/harakāt e JSON menor):
+.\.venv\Scripts\python.exe gerador_muti.py --lote 40 --ate-id 6080 --idiomas ar,ja --pular-audios
 ```
 
 ---
 
-## 4. Reparo do Cache, Auditoria NLP e Qualidade das Traduções
+## 4. Conferência Completa, Checagem de Faltantes e Reparo do Cache
 
-Rode **100% offline** sempre após concluir lotes de tradução:
+### 4.1. Total de Linhas Traduzidas + Romanização + Transliteração + Kana / Harakāt
+
+Mostra por idioma `(frases, palavras)`, `romanizacao_*` (`ar, zh, ja, ru`), `translit_*` (`ar` DIN 31635 e `ru` ISO 9:1995), `vocalizada_*` (`ar`) e `leitura_kana_*` (`ja`):
 
 ```powershell
 cd h:\FluentliV2\Fluentli_Automacao
-
-# 1. Recalcula romanizações/transliterações, normaliza variantes regionais e reconcilia falhas_traducao.txt:
-.\.venv\Scripts\python.exe gerador_muti.py --reparar-cache
-
-# 2. Auditoria NLP nas romanizações, escrita por idioma e marcadores regionais (meta: 0 divergentes / 0 ausentes):
-.\.venv\Scripts\python.exe auditor_nlp_executor.py
+.\.venv\Scripts\python.exe -c "import json; lines=open('anki_principal_v2.tsv',encoding='utf-8').readlines(); c=json.load(open('cache_traducoes.json',encoding='utf-8')); langs=[('ar','ar'),('zh','zh_CN'),('ja','ja'),('ru','ru'),('de','de'),('fr','fr_FR'),('es','es_ES'),('it','it')]; recs=[(i,ln.split(chr(9))[2].strip().lower(),ln.split(chr(9))[4].strip()) for i,ln in enumerate(lines,1)]; ok=lambda k:bool((c.get(k) or '').strip()); g=lambda ck,px='':(sum(ok(f'{px}{i}_{f}_{ck}') for i,p,f in recs), sum(ok(f'{px}palavra_{i}_{p}_{ck}') for i,p,f in recs)); [print(f'{l:2s}', 'fr/pal=', g(ck), 'rom=', g(ck,'romanizacao_'), 'tr=', g(ck,'translit_'), 'voc=' if l=='ar' else ('kana=' if l=='ja' else ''), g(ck,'vocalizada_') if l=='ar' else (g(ck,'leitura_kana_') if l=='ja' else '')) for l,ck in langs]"
 ```
 
-Para conferir quantos cartões já estão traduzidos por idioma no `cache_traducoes.json` até `6080`:
+*(Contagem simples rápida apenas de frases preenchidas por idioma:)*
+
+```powershell
+.\.venv\Scripts\python.exe -c "import json, os; langs=[('ar','ar'),('zh','zh_CN'),('ja','ja'),('ru','ru'),('de','de'),('fr','fr_FR'),('es','es_ES'),('it','it')]; lines=open('anki_principal_v2.tsv',encoding='utf-8').readlines(); c=json.load(open('cache_traducoes.json',encoding='utf-8')); print({l: sum(1 for i,ln in enumerate(lines,1) if (c.get(f'{i}_{ln.split(chr(9))[4].strip()}_{ck}') or '').strip()) for l,ck in langs})"
+```
+
+### 4.2. Checar Linhas Faltando (Buracos, Ecos em Inglês e `falhas_traducao.txt`)
+
+Identifica automaticamente o último ID já alcançado no cache, lista **buracos exatos** `(id, idioma)` abaixo dele, detecta **traduções sem o alfabeto esperado** (ex.: frase em inglês copiada sem traduzir no chinês/árabe/japonês/russo) e imprime o conteúdo de `falhas_traducao.txt`:
 
 ```powershell
 cd h:\FluentliV2\Fluentli_Automacao
-.\.venv\Scripts\python.exe -c "import json, os; langs=[('ar','ar'),('zh','zh_CN'),('ja','ja'),('ru','ru'),('de','de'),('fr','fr_FR'),('es','es_ES'),('it','it')]; lines=open('anki_principal_v2.tsv',encoding='utf-8').readlines(); c=json.load(open('cache_traducoes.json',encoding='utf-8')); print({l: sum(1 for i,ln in enumerate(lines,1) if (c.get(f'{i}_{ln.split(chr(9))[4].strip()}_{ck}') or '').strip()) for l,ck in langs})"
+.\.venv\Scripts\python.exe -c "import json, os, re; lines=open('anki_principal_v2.tsv',encoding='utf-8').readlines(); c=json.load(open('cache_traducoes.json',encoding='utf-8')); langs=[('ar','ar'),('zh','zh_CN'),('ja','ja'),('ru','ru'),('de','de'),('fr','fr_FR'),('es','es_ES'),('it','it')]; sc={'ar':r'[\u0600-\u06ff]','zh':r'[\u3400-\u4dbf\u4e00-\u9fff]','ja':r'[\u3040-\u30ff\u3400-\u9fff]','ru':r'[\u0400-\u04ff]'}; recs=[(i,ln.split(chr(9))[2].strip().lower(),ln.split(chr(9))[4].strip()) for i,ln in enumerate(lines,1)]; max_id=max((i for i,p,f in recs for l,ck in langs if (c.get(f'{i}_{f}_{ck}') or '').strip()), default=0); print('ULTIMO_ID_NO_CACHE:', max_id, '| FALTAM_ATE_6080:', 6080-max_id); miss=[(i,l) for i,p,f in recs if i<=max_id for l,ck in langs if not (c.get(f'{i}_{f}_{ck}') or '').strip() or not (c.get(f'palavra_{i}_{p}_{ck}') or '').strip()]; bad=[(i,l) for i,p,f in recs if i<=max_id for l,ck in langs if l in sc and (c.get(f'{i}_{f}_{ck}') or '').strip() and (not re.search(sc[l],c.get(f'{i}_{f}_{ck}','')) or not re.search(sc[l],c.get(f'palavra_{i}_{p}_{ck}','')))]; print('BURACOS_ATE_MAX_ID:', miss); print('SEM_ESCRITA_ALVO_OU_ECO:', bad); print('FALHAS_TXT:', open('falhas_traducao.txt',encoding='utf-8').read().splitlines()[-10:] if os.path.exists('falhas_traducao.txt') else [])"
+```
+
+### 4.3. Reparar Linhas Faltantes, Falhas e Campos Fonéticos
+
+```powershell
+cd h:\FluentliV2\Fluentli_Automacao
+
+# 1. Offline: recalcula romanizações/transliterações, normaliza variantes regionais e reconcilia falhas_traducao.txt:
+.\.venv\Scripts\python.exe gerador_muti.py --reparar-cache
+
+# 2. Offline: auditoria NLP nas romanizações, escrita por idioma e marcadores regionais (meta: 0 divergentes / 0 ausentes):
+.\.venv\Scripts\python.exe auditor_nlp_executor.py
+
+# 3. Se o item 4.2 acusar traduções sem alfabeto-alvo (ex.: eco em inglês em zh/ja/ar/ru), inspecione as chaves inválidas:
+.\.venv\Scripts\python.exe -c "import json, re; lines=open('anki_principal_v2.tsv',encoding='utf-8').readlines(); c=json.load(open('cache_traducoes.json',encoding='utf-8')); sc=[('ar','ar',r'[\u0600-\u06ff]'),('zh','zh_CN',r'[\u3400-\u4dbf\u4e00-\u9fff]'),('ja','ja',r'[\u3040-\u30ff\u3400-\u9fff]'),('ru','ru',r'[\u0400-\u04ff]')]; ks=[px+b for i,ln in enumerate(lines,1) for l,ck,rx in sc for b in (f'{i}_{ln.split(chr(9))[4].strip()}_{ck}', f'palavra_{i}_{ln.split(chr(9))[2].strip().lower()}_{ck}') if (c.get(b) or '').strip() and not re.search(rx, c.get(b,'')) for px in ('','romanizacao_','translit_','vocalizada_','leitura_kana_') if px+b in c]; print('CHAVES_INVALIDAS:', ks)"
+
+# 4. Para remover essas chaves inválidas do cache (para serem retraduzidas na próxima execução) e reprocessar somente os pendentes até o ID desejado (ex.: 2045 em ja e zh):
+.\.venv\Scripts\python.exe -c "import json, os, re; lines=open('anki_principal_v2.tsv',encoding='utf-8').readlines(); c=json.load(open('cache_traducoes.json',encoding='utf-8')); sc=[('ar','ar',r'[\u0600-\u06ff]'),('zh','zh_CN',r'[\u3400-\u4dbf\u4e00-\u9fff]'),('ja','ja',r'[\u3040-\u30ff\u3400-\u9fff]'),('ru','ru',r'[\u0400-\u04ff]')]; ks=[px+b for i,ln in enumerate(lines,1) for l,ck,rx in sc for b in (f'{i}_{ln.split(chr(9))[4].strip()}_{ck}', f'palavra_{i}_{ln.split(chr(9))[2].strip().lower()}_{ck}') if (c.get(b) or '').strip() and not re.search(rx, c.get(b,'')) for px in ('','romanizacao_','translit_','vocalizada_','leitura_kana_') if px+b in c]; [c.pop(k,None) for k in ks]; f=open('cache_traducoes.json.tmp','w',encoding='utf-8'); json.dump(c,f,ensure_ascii=False,indent=4); f.close(); os.replace('cache_traducoes.json.tmp','cache_traducoes.json'); print('REMOVIDAS:', len(ks))"
+.\.venv\Scripts\python.exe gerador_muti.py --lote 5 --ate-id 2045 --idiomas zh,ja --pular-audios
 ```
 
 ---
