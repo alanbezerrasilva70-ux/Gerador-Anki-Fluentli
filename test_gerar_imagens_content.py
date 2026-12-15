@@ -1,0 +1,141 @@
+import base64
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import gerar_imagens_content as gic
+
+
+class FakeResponse:
+    def __init__(self, status_code=200, json_data=None, content=b"raw-img-bytes", text=""):
+        self.status_code = status_code
+        self._json_data = json_data or {}
+        self.content = content
+        self.text = text
+
+    def json(self):
+        return self._json_data
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+class GerarImagensContentTests(unittest.TestCase):
+    def test_catalogo_completo_possui_135_imagens_unicas_e_45_por_idioma(self):
+        validacao = gic.validar_catalogo_completo()
+        self.assertTrue(validacao["valido"])
+        self.assertEqual(validacao["total_cenas_base"], 45)
+        self.assertEqual(validacao["total_idiomas"], 3)
+        self.assertEqual(validacao["total_imagens"], 135)
+        self.assertEqual(validacao["caminhos_unicos"], 135)
+        self.assertEqual(validacao["duplicados"], [])
+        self.assertEqual(validacao["prompts_vazios"], [])
+
+    def test_prompts_tem_adaptacao_cultural_e_trava_anti_distorcao(self):
+        itens = gic.construir_catalogo_completo(idiomas=["ar", "zh", "ru"])
+        amostras = {it["idioma"]: it for it in itens if it["numero_cena"] == 17}
+
+        self.assertIn("Dubai, UAE", amostras["ar"]["prompt"])
+        self.assertIn("Dubai city taxi", amostras["ar"]["prompt"])
+        self.assertIn("Beijing, China", amostras["zh"]["prompt"])
+        self.assertIn("Beijing city taxi", amostras["zh"]["prompt"])
+        self.assertIn("Moscow, Russia", amostras["ru"]["prompt"])
+        self.assertIn("Moscow city taxi", amostras["ru"]["prompt"])
+
+        for it in amostras.values():
+            self.assertIn("35mm DSLR", it["prompt"])
+            self.assertIn("gibberish text", it["prompt"])
+            self.assertIn("no extra limbs", it["prompt"])
+
+    def test_espelhamento_com_en_content_map_mantem_todas_45_cenas(self):
+        content_ts = (Path(__file__).resolve().parent.parent / "constants" / "content.ts").read_text(
+            encoding="utf-8"
+        )
+        for cena in gic.CENAS_BASE:
+            self.assertIn(cena.subpath_en, content_ts)
+
+    def test_dry_run_nao_faz_chamadas_pagas_e_nao_escreve_arquivos(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with mock.patch.object(gic, "ICONS_DIR", Path(tmp_dir)):
+                itens = gic.construir_catalogo_completo(idiomas=["ar"])
+                chamado = mock.Mock()
+                resumo = gic.executar_lote(
+                    itens=itens,
+                    executar=False,
+                    provedor="nanogpt",
+                    modelo="seedream-v4",
+                    api_key="",
+                    formato="jpg",
+                    limite=5,
+                    inicio=1,
+                    atraso=0,
+                    sobrescrever=False,
+                    gerador_fn=chamado,
+                )
+                chamado.assert_not_called()
+                self.assertEqual(resumo["selecionados"], 5)
+                self.assertEqual(resumo["simuladas"], 5)
+                self.assertEqual(resumo["geradas"], 0)
+                self.assertEqual(list(Path(tmp_dir).rglob("*")), [])
+
+    def test_execucao_simulada_pula_arquivos_existentes_e_salva_novos(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            with mock.patch.object(gic, "ICONS_DIR", tmp_path):
+                itens = gic.construir_catalogo_completo(idiomas=["ru"], formato="webp")
+                primeiro_destino = Path(itens[0]["caminho_absoluto"])
+                primeiro_destino.parent.mkdir(parents=True, exist_ok=True)
+                primeiro_destino.write_bytes(b"existing-file")
+
+                chamado = mock.Mock(return_value=b"fake-webp-bytes")
+                resumo = gic.executar_lote(
+                    itens=itens,
+                    executar=True,
+                    provedor="nanogpt",
+                    modelo="seedream-v4",
+                    api_key="fake-key",
+                    formato="webp",
+                    limite=2,
+                    inicio=1,
+                    atraso=0,
+                    sobrescrever=False,
+                    gerador_fn=chamado,
+                )
+                self.assertEqual(resumo["puladas"], 1)
+                self.assertEqual(resumo["geradas"], 1)
+                chamado.assert_called_once()
+                segundo_destino = Path(itens[1]["caminho_absoluto"])
+                self.assertTrue(segundo_destino.exists())
+                self.assertEqual(primeiro_destino.read_bytes(), b"existing-file")
+
+    def test_cliente_nanogpt_suporta_b64_e_402(self):
+        fake_session = mock.Mock()
+        encoded = base64.b64encode(b"hello-jpeg").decode("ascii")
+        fake_session.post.return_value = FakeResponse(
+            status_code=200,
+            json_data={"data": [{"b64_json": encoded}]},
+        )
+        out = gic.gerar_imagem_via_nanogpt("test prompt", api_key="k", session=fake_session)
+        self.assertEqual(out, b"hello-jpeg")
+
+        fake_session.post.return_value = FakeResponse(status_code=402, text="Insufficient balance")
+        with self.assertRaises(RuntimeError) as ctx:
+            gic.gerar_imagem_via_nanogpt("test prompt", api_key="k", session=fake_session)
+        self.assertIn("402", str(ctx.exception))
+
+    def test_export_prompts_escreve_documento_completo_com_135_entradas(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            doc_path = Path(tmp_dir) / "catalogo.md"
+            gic.gerar_documento_catalogo(doc_path, formato="jpg")
+            texto = doc_path.read_text(encoding="utf-8")
+            self.assertIn("`01/45`", texto)
+            self.assertIn("`45/45`", texto)
+            self.assertEqual(texto.count("- **Salvar em:**"), 135)
+            self.assertEqual(texto.count("- **Prompt:**"), 135)
+
+
+if __name__ == "__main__":
+    unittest.main()
