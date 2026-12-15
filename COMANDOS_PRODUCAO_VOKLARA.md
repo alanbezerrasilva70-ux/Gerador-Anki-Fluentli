@@ -32,23 +32,26 @@ Copy-Item "h:\FluentliV2\Fluentli_Automacao\anki_principal_v2.tsv" "h:\FluentliV
 
 ---
 
-## 3. Traduzir Novos Blocos (`1851..6080`) Sem Desperdiçar Cota
+## 3. Traduzir Novos Blocos (`2051..6080`) na NanoGPT (`--hibrido` + `--apenas-traduzir`)
 
-O `gerador_muti.py` salva o progresso no `cache_traducoes.json` a cada lote e pula automaticamente o que já está traduzido:
+O `gerador_muti.py` usa automaticamente a `NANOGPT_API_KEY` (quando `GEMINI_API_KEY` está comentada no `.env`), salva no `cache_traducoes.json` a cada lote e pula o que já está completo:
 
-> **Dica anti-bloqueio:** evite `--lote 100` com todos os 8 idiomas (`100 × 8 = 800` itens num único JSON). Se o JSON gigante quebrar, o script cai em *"isolando itens individualmente..."* e dispara até **800 chamadas individuais**, torrando sua cota diária (RPD) na hora. Prefira `--lote 10` (`80` itens) ou `--lote 20` (`160` itens) — ou separe por idioma (`--idiomas ja --lote 40`).
+> **Dica de velocidade + economia:** sempre passe `--apenas-traduzir` enquanto estiver traduzindo para não perder minutos zipando 827 MB de `.apkg`/`.zip` a cada execução; e use `--lote 20` para amortizar o prompt sem quebrar JSON (em caso de erro, a divisão binária divide ao meio em vez de cair para `1` por vez).
 
 ```powershell
 cd h:\FluentliV2\Fluentli_Automacao
 
-# Avançar em etapas seguras (recomendado quando usa cota gratuita do Gemini):
-.\.venv\Scripts\python.exe gerador_muti.py --lote 10 --ate-id 2500 --pular-audios
+# 1. Modo Híbrido recomendado (ar/ja=Gemini 3 Flash, fr/es=GPT-5 Mini, zh/ru/de/it=DeepSeek V4.1 Flash):
+.\.venv\Scripts\python.exe gerador_muti.py --lote 20 --ate-id 2500 --hibrido --apenas-traduzir
 
-# Lote intermediário para gastar menos requisições por dia (~202 chamadas para o restante):
-.\.venv\Scripts\python.exe gerador_muti.py --lote 20 --ate-id 6080 --pular-audios
+# 2. Continuar em etapas maiores ou até o fim da base (6.080):
+.\.venv\Scripts\python.exe gerador_muti.py --lote 20 --ate-id 6080 --hibrido --apenas-traduzir
 
-# Rodar apenas idiomas específicos (ex.: menos erros em kana/harakāt e JSON menor):
-.\.venv\Scripts\python.exe gerador_muti.py --lote 40 --ate-id 6080 --idiomas ar,ja --pular-audios
+# 3. Forçar um modelo específico em idiomas específicos (opcional):
+.\.venv\Scripts\python.exe gerador_muti.py --lote 20 --ate-id 6080 --idiomas ar,ja --modelo google/gemini-3-flash-preview --apenas-traduzir
+
+# 4. Consultar seu saldo atual na NanoGPT direto pelo terminal:
+.\.venv\Scripts\python.exe -c "import urllib.request; from dotenv import dotenv_values; k=dotenv_values('.env')['NANOGPT_API_KEY']; print(urllib.request.urlopen(urllib.request.Request('https://nano-gpt.com/api/check-balance', data=b'', headers={'x-api-key':k,'User-Agent':'Voklara/1.0'}, method='POST')).read().decode('utf-8'))"
 ```
 
 ---

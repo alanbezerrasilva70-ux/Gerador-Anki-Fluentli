@@ -23,19 +23,80 @@ DIRETORIO_SCRIPT = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(DIRETORIO_SCRIPT, '.env'))
 load_dotenv()
 
-# Conexão direta com a API oficial do Google Gemini (tolerante a ausência da chave em modos offline)
-_GEMINI_API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+# Provedor de IA configurável via .env (prioriza Gemini se GEMINI_API_KEY ativa, ou NanoGPT/Custom)
+_GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+_NANOGPT_API_KEY = (os.getenv("NANOGPT_API_KEY") or "").strip()
+_OPENAI_API_KEY = (os.getenv("OPENAI_API_KEY") or "").strip()
+_CUSTOM_BASE_URL = (os.getenv("OPENAI_BASE_URL") or "").strip()
+_PROVEDOR_FORCADO = os.getenv("PROVEDOR_IA", "").strip().casefold()
+
+
+def _resolver_config_provedor() -> tuple[str, str, str, str, float]:
+    """Resolve provider name, API key, base_url, default model, and inter-batch delay."""
+    if _PROVEDOR_FORCADO == 'nanogpt' or (
+        _PROVEDOR_FORCADO == '' and _NANOGPT_API_KEY and not _GEMINI_API_KEY
+    ):
+        return (
+            'nanogpt',
+            _NANOGPT_API_KEY,
+            os.getenv("NANOGPT_BASE_URL", "https://nano-gpt.com/api/v1").strip(),
+            os.getenv(
+                "NANOGPT_MODEL",
+                os.getenv("GEMINI_MODEL", "openai/gpt-5-mini"),
+            ).strip(),
+            float(os.getenv("PAUSA_LOTE_SEGUNDOS", "0.5")),
+        )
+    if _PROVEDOR_FORCADO == 'openai_compatible' or (
+        _PROVEDOR_FORCADO == '' and _CUSTOM_BASE_URL and _OPENAI_API_KEY and not _GEMINI_API_KEY
+    ):
+        return (
+            'openai_compatible',
+            _OPENAI_API_KEY,
+            _CUSTOM_BASE_URL,
+            os.getenv(
+                "OPENAI_MODEL",
+                os.getenv("GEMINI_MODEL", "openai/gpt-5-mini"),
+            ).strip(),
+            float(os.getenv("PAUSA_LOTE_SEGUNDOS", "0.5")),
+        )
+    return (
+        'gemini',
+        _GEMINI_API_KEY,
+        "https://generativelanguage.googleapis.com/v1beta/openai/",
+        os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
+        float(os.getenv("PAUSA_LOTE_SEGUNDOS", "5")),
+    )
+
+
+PROVEDOR_IA, _API_KEY_ATIVA, _BASE_URL_ATIVA, modelo_ia, PAUSA_ENTRE_LOTES_SEGUNDOS = (
+    _resolver_config_provedor()
+)
 client = (
     OpenAI(
-        api_key=_GEMINI_API_KEY,
-        base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+        api_key=_API_KEY_ATIVA,
+        base_url=_BASE_URL_ATIVA,
     )
-    if _GEMINI_API_KEY
+    if _API_KEY_ATIVA
     else None
 )
 
-# Modelo oficial da API do Google (sem prefixos ou sufixos)
-modelo_ia = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODELOS_HIBRIDOS_NANOGPT = {
+    'ar': os.getenv("NANOGPT_MODEL_AR", "google/gemini-3-flash-preview").strip(),
+    'ja': os.getenv("NANOGPT_MODEL_JA", "google/gemini-3-flash-preview").strip(),
+    'fr': os.getenv("NANOGPT_MODEL_FR", "openai/gpt-5-mini").strip(),
+    'es': os.getenv("NANOGPT_MODEL_ES", "openai/gpt-5-mini").strip(),
+    'zh': os.getenv("NANOGPT_MODEL_ZH", "deepseek/deepseek-v4.1-flash").strip(),
+    'ru': os.getenv("NANOGPT_MODEL_RU", "deepseek/deepseek-v4.1-flash").strip(),
+    'de': os.getenv("NANOGPT_MODEL_DE", "deepseek/deepseek-v4.1-flash").strip(),
+    'it': os.getenv("NANOGPT_MODEL_IT", "deepseek/deepseek-v4.1-flash").strip(),
+}
+
+
+def modelo_para_idioma_hibrido(lang: str) -> str:
+    """Return the quality/cost-balanced model ID for a target language."""
+    if PROVEDOR_IA == 'nanogpt':
+        return MODELOS_HIBRIDOS_NANOGPT.get(lang, modelo_ia)
+    return modelo_ia
 
 # REMOVA ESTE BLOCO INTEIRO DO SEU CÓDIGO
 
@@ -1296,6 +1357,8 @@ def revisar_cache_traducoes_com_ia(
                     )
                 },
                 IDIOMAS_CONFIG[lang]['target'],
+                frase_ingles=entradas_por_chave[chave]['registro']['Frase_EN'],
+                palavra_ingles=entradas_por_chave[chave]['registro']['Palavra_EN'],
             )
 
         for chave, resultado in resultados_validados.items():
@@ -1776,12 +1839,39 @@ _RE_TAG_ESTILO_TRADUCAO = re.compile(
 )
 
 
-def validar_resultado_traducao(resultado: dict, idioma_destino: str) -> dict:
+_SCRIPTS_ESCRITA_ALVO = {
+    'ar': re.compile(r'[\u0600-\u06ff]'),
+    'zh': re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff]'),
+    'ja': re.compile(r'[\u3040-\u30ff\u3400-\u9fff]'),
+    'ru': re.compile(r'[\u0400-\u04ff]'),
+}
+
+
+def _codigo_idioma_do_destino(idioma_destino: str) -> str | None:
+    if idioma_destino.startswith('Modern Standard Arabic'):
+        return 'ar'
+    if idioma_destino.startswith('Standard Mandarin'):
+        return 'zh'
+    if idioma_destino.startswith('Standard Japanese'):
+        return 'ja'
+    if idioma_destino.startswith('Standard Russian'):
+        return 'ru'
+    return None
+
+
+def validar_resultado_traducao(
+    resultado: dict,
+    idioma_destino: str,
+    frase_ingles: str = '',
+    palavra_ingles: str = '',
+) -> dict:
     if not isinstance(resultado, dict):
         raise ValueError('A resposta da tradução não é um objeto JSON.')
 
-    arabic = idioma_destino.startswith('Modern Standard Arabic')
-    japanese = idioma_destino.startswith('Standard Japanese')
+    codigo_destino = _codigo_idioma_do_destino(idioma_destino)
+    arabic = codigo_destino == 'ar'
+    japanese = codigo_destino == 'ja'
+    padrao_escrita = _SCRIPTS_ESCRITA_ALVO.get(codigo_destino or '')
     for campo in (
         'frase_traduzida',
         'palavra_traduzida',
@@ -1809,6 +1899,24 @@ def validar_resultado_traducao(resultado: dict, idioma_destino: str) -> dict:
                     f'O campo {campo} contém tag metalinguística proibida '
                     '(ex.: natural/informal/jargão).'
                 )
+            if padrao_escrita and not padrao_escrita.search(valor):
+                raise ValueError(
+                    f'O campo {campo} não contém a escrita esperada ({codigo_destino}).'
+                )
+    if (
+        frase_ingles
+        and len(frase_ingles.split()) >= 3
+        and resultado['frase_traduzida'].strip().casefold()
+        == frase_ingles.strip().casefold()
+    ):
+        raise ValueError('A frase traduzida repetiu o texto em inglês sem traduzir.')
+    if (
+        palavra_ingles
+        and padrao_escrita
+        and resultado['palavra_traduzida'].strip().casefold()
+        == palavra_ingles.strip().casefold()
+    ):
+        raise ValueError('A palavra traduzida repetiu o termo em inglês.')
     if any(
         'erro de tradução' in resultado[campo].casefold()
         for campo in ('frase_traduzida', 'palavra_traduzida')
@@ -1880,8 +1988,9 @@ def chamar_lmstudio(prompt: str, instrucao_sistema: str) -> str:
         ) from erro_lm
 
 
-def chamar_ia_com_fallback(prompt: str) -> str:
+def chamar_ia_com_fallback(prompt: str, modelo: str | None = None) -> str:
     global CHAMADAS_GEMINI_NA_EXECUCAO, GEMINI_COTA_ESGOTADA
+    modelo_escolhido = modelo or modelo_ia
     instrucao_sistema = (
         "Você é um especialista linguístico. Responda APENAS com um objeto JSON válido. "
         "Não inclua markdown, explicações ou texto fora do JSON."
@@ -1892,8 +2001,7 @@ def chamar_ia_com_fallback(prompt: str) -> str:
 
     if client is None and cliente_lmstudio is None:
         raise ErroProvedorPermanente(
-            'Chave da API ausente. Verifique a configuração do provedor '
-            'nas variáveis de ambiente.'
+            'Chave da API ausente. Verifique NANOGPT_API_KEY ou GEMINI_API_KEY no arquivo .env.'
         )
     if client is None:
         return chamar_lmstudio(prompt, instrucao_sistema)
@@ -1904,7 +2012,7 @@ def chamar_ia_com_fallback(prompt: str) -> str:
         try:
             CHAMADAS_GEMINI_NA_EXECUCAO += 1
             resposta = client.chat.completions.create(
-                model=modelo_ia,
+                model=modelo_escolhido,
                 messages=[
                     {"role": "system", "content": instrucao_sistema},
                     {"role": "user", "content": prompt}
@@ -1933,40 +2041,40 @@ def chamar_ia_com_fallback(prompt: str) -> str:
                 ):
                     retentou_cota_temporaria = True
                     print(
-                        '    [!] Limite temporário do Gemini; aguardando '
+                        f'    [!] Limite temporário ({PROVEDOR_IA}); aguardando '
                         f'{segundos_espera:.1f}s antes de uma nova tentativa.'
                     )
                     time.sleep(segundos_espera)
                     continue
                 orientacao_espera = (
-                    f" O Google informou para tentar novamente em "
+                    f" O provedor informou para tentar novamente em "
                     f"{espera.group(1).rstrip('.')}."
                     if espera
-                    else " Consulte o tempo de liberação indicado pelo Google."
+                    else " Consulte o tempo de liberação ou saldo do provedor."
                 )
                 if cliente_lmstudio is None:
                     raise ErroCotaProvedor(
-                        "A cota/limite gratuito do Gemini foi atingido após "
+                        f"A cota/limite do provedor ({PROVEDOR_IA}) foi atingido após "
                         f"{CHAMADAS_GEMINI_NA_EXECUCAO} chamadas tentadas nesta "
                         "execução. Nenhuma nova chamada será feita agora."
                         f"{orientacao_espera}"
                     ) from erro_api
                 print(
-                    '    [!] Cota do Gemini atingida; usando o fallback local '
+                    f'    [!] Cota do provedor ({PROVEDOR_IA}) atingida; usando o fallback local '
                     'LM Studio habilitado explicitamente.'
                     f'{orientacao_espera}'
                 )
-            if status_http in {400, 401, 403, 404, 422}:
+            if status_http in {400, 401, 402, 403, 404, 422}:
                 raise ErroProvedorPermanente(
-                    f'API do Gemini recusou a solicitação (HTTP {status_http}). '
-                    'Verifique sua GEMINI_API_KEY e se o limite de cotas não foi excedido.'
+                    f'API ({PROVEDOR_IA}/{modelo_escolhido}) recusou a solicitação (HTTP {status_http}). '
+                    'Verifique sua chave, saldo ou ID do modelo no .env.'
                 ) from erro_api
 
             if status_http in {500, 502, 503, 504} and tentativas_servidor < 2:
                 tentativas_servidor += 1
                 espera_servidor = 2 * tentativas_servidor
                 print(
-                    f'    [!] Erro temporário do servidor Gemini (HTTP {status_http}); '
+                    f'    [!] Erro temporário do servidor ({PROVEDOR_IA}, HTTP {status_http}); '
                     f'aguardando {espera_servidor}s antes de tentar novamente...'
                 )
                 time.sleep(espera_servidor)
@@ -1977,7 +2085,7 @@ def chamar_ia_com_fallback(prompt: str) -> str:
 
             if status_http != 429:
                 print(
-                    '    [!] Gemini indisponível temporariamente; fallback LM Studio '
+                    f'    [!] Provedor {PROVEDOR_IA} indisponível temporariamente; fallback LM Studio '
                     'habilitado explicitamente.'
                 )
 
@@ -2025,6 +2133,18 @@ def reparar_vocalizacao_arabe(
         )
     return frase_vocalizada, palavra_vocalizada
 
+
+def _extrair_json_bruto(texto: str) -> str:
+    """Strip optional markdown code fences returned by OpenAI-compatible gateways."""
+    if not isinstance(texto, str) or not texto.strip():
+        raise ValueError('A IA retornou uma resposta vazia.')
+    limpo = texto.strip()
+    if limpo.startswith('```'):
+        limpo = re.sub(r'^```(?:json)?\s*', '', limpo, flags=re.IGNORECASE)
+        limpo = re.sub(r'\s*```$', '', limpo)
+    return limpo.strip()
+
+
 def traduzir_tudo_com_ia(frase_en: str, palavra_en: str, idioma_destino: str) -> dict:
     prompt = f"""
     Traduza do inglês para '{idioma_destino}'. Retorne EXATAMENTE o seguinte formato JSON:
@@ -2051,12 +2171,17 @@ def traduzir_tudo_com_ia(frase_en: str, palavra_en: str, idioma_destino: str) ->
 
     texto_json = chamar_ia_com_fallback(prompt)
     try:
-        resultado = json.loads(texto_json)
-        return validar_resultado_traducao(resultado, idioma_destino)
+        resultado = json.loads(_extrair_json_bruto(texto_json))
+        return validar_resultado_traducao(
+            resultado,
+            idioma_destino,
+            frase_ingles=frase_en,
+            palavra_ingles=palavra_en,
+        )
     except json.JSONDecodeError:
         raise ValueError("A IA não retornou um JSON válido.")
 
-def traduzir_lote_com_ia(itens: list[dict]) -> list[dict]:
+def traduzir_lote_com_ia(itens: list[dict], modelo: str | None = None) -> list[dict]:
     if not itens:
         return []
 
@@ -2093,9 +2218,9 @@ def traduzir_lote_com_ia(itens: list[dict]) -> list[dict]:
     {json.dumps(entradas_prompt, ensure_ascii=False)}
     """
 
-    texto_json = chamar_ia_com_fallback(prompt)
+    texto_json = chamar_ia_com_fallback(prompt) if modelo is None else chamar_ia_com_fallback(prompt, modelo=modelo)
     try:
-        payload = json.loads(texto_json)
+        payload = json.loads(_extrair_json_bruto(texto_json))
     except json.JSONDecodeError:
         raise ValueError("A IA falhou em retornar um lote JSON válido.")
 
@@ -2199,11 +2324,18 @@ def traduzir_com_retentativas(frase_en: str, palavra_en: str, idioma_destino: st
             time.sleep(espera)
     raise RuntimeError(f"Registro {numero_registro} abortado após falhas consecutivas para proteger o cache de erros de tradução.")
 
-def traduzir_lote_com_retentativas(itens: list[dict]) -> list[dict]:
+def traduzir_lote_com_retentativas(
+    itens: list[dict],
+    modelo: str | None = None,
+) -> list[dict]:
     tentativa = 0
     while tentativa < 3:
         try:
-            return traduzir_lote_com_ia(itens)
+            return (
+                traduzir_lote_com_ia(itens)
+                if modelo is None
+                else traduzir_lote_com_ia(itens, modelo=modelo)
+            )
         except ErroProvedorPermanente:
             raise
         except Exception as e:
@@ -2394,6 +2526,29 @@ def valor_cache_traducao_valido(valor) -> bool:
         and 'erro de tradução' not in valor.casefold()
     )
 
+def valor_cache_traducao_valido_para_idioma(
+    valor,
+    lang: str,
+    texto_ingles: str = '',
+    *,
+    is_frase: bool = False,
+) -> bool:
+    """Validate cached translation string including target script and English-echo checks."""
+    if not valor_cache_traducao_valido(valor):
+        return False
+    padrao_escrita = _SCRIPTS_ESCRITA_ALVO.get(lang)
+    if padrao_escrita and not padrao_escrita.search(valor):
+        return False
+    if (
+        is_frase
+        and texto_ingles
+        and len(texto_ingles.split()) >= 3
+        and valor.strip().casefold() == texto_ingles.strip().casefold()
+    ):
+        return False
+    return True
+
+
 def salvar_cache(cache):
     temp_path = f"{CACHE_ARQUIVO}.tmp"
     for tentativa in range(3):
@@ -2429,6 +2584,16 @@ def cache_idioma_completo(registro: dict, lang: str, cache: dict) -> bool:
     if not (
         valor_cache_traducao_valido(frase)
         and valor_cache_traducao_valido(palavra)
+    ):
+        return False
+    padrao_escrita = _SCRIPTS_ESCRITA_ALVO.get(lang)
+    if padrao_escrita and (
+        not padrao_escrita.search(frase) or not padrao_escrita.search(palavra)
+    ):
+        return False
+    if (
+        len(frase_en.split()) >= 3
+        and frase.strip().casefold() == frase_en.strip().casefold()
     ):
         return False
 
@@ -2512,23 +2677,28 @@ def aplicar_traducoes_lote(
                 'palavra_leitura_kana': traducao.get('palavra_leitura_kana'),
             }
             forcar_retraducao = entrada.get('forcar_retraducao', False)
-            if (
-                not forcar_retraducao
-                and valor_cache_traducao_valido(
-                    entrada.get('frase_existente')
-                )
-            ):
+            lang = entrada['lang']
+            frase_ok = valor_cache_traducao_valido_para_idioma(
+                entrada.get('frase_existente'),
+                lang,
+                entrada.get('frase_ingles', ''),
+                is_frase=True,
+            )
+            palavra_ok = valor_cache_traducao_valido_para_idioma(
+                entrada.get('palavra_existente'),
+                lang,
+                entrada.get('palavra_ingles', ''),
+                is_frase=False,
+            )
+            if not forcar_retraducao and frase_ok:
                 campos_traducao['frase_traduzida'] = entrada['frase_existente']
-            if (
-                not forcar_retraducao
-                and valor_cache_traducao_valido(
-                    entrada.get('palavra_existente')
-                )
-            ):
+            if not forcar_retraducao and palavra_ok:
                 campos_traducao['palavra_traduzida'] = entrada['palavra_existente']
             resultado = validar_resultado_traducao(
                 campos_traducao,
                 config['target'],
+                frase_ingles=entrada.get('frase_ingles', ''),
+                palavra_ingles=entrada.get('palavra_ingles', ''),
             )
             numero = entrada['id']
             cache_lang = config.get('cache_key', entrada['lang'])
@@ -2541,11 +2711,20 @@ def aplicar_traducoes_lote(
             frase = resultado['frase_traduzida']
             palavra = resultado['palavra_traduzida']
             if not forcar_retraducao:
-                if valor_cache_traducao_valido(cache.get(chave_frase)):
+                if valor_cache_traducao_valido_para_idioma(
+                    cache.get(chave_frase),
+                    lang,
+                    entrada.get('frase_ingles', ''),
+                    is_frase=True,
+                ):
                     frase = cache[chave_frase]
-                if valor_cache_traducao_valido(cache.get(chave_palavra)):
+                if valor_cache_traducao_valido_para_idioma(
+                    cache.get(chave_palavra),
+                    lang,
+                    entrada.get('palavra_ingles', ''),
+                    is_frase=False,
+                ):
                     palavra = cache[chave_palavra]
-            lang = entrada['lang']
             vocalizada_frase = resultado['frase_vocalizada']
             vocalizada_palavra = resultado['palavra_vocalizada']
             leitura_frase = resultado['frase_leitura_kana']
@@ -2587,6 +2766,121 @@ def aplicar_traducoes_lote(
     return recebidas, falhas_validacao
 
 
+def _executar_sublote_com_divisao_binaria(
+    entradas: list[dict],
+    cache: dict,
+    *,
+    modelo: str | None = None,
+) -> tuple[set[tuple[int, str]], dict[tuple[int, str], str], bool]:
+    """Translate a batch cleanly, bisecting large failing batches before single-item fallback."""
+    entradas_por_chave = {
+        (entrada['id'], entrada['lang']): entrada
+        for entrada in entradas
+    }
+    recebidas: set[tuple[int, str]] = set()
+    falhas_validacao: dict[tuple[int, str], str] = {}
+    entradas_pendentes = list(entradas)
+    houve_divisao_ou_falha = False
+
+    for tentativa in range(MAX_TENTATIVAS_CORRECAO_LOTE):
+        try:
+            traducoes = (
+                traduzir_lote_com_retentativas(entradas_pendentes)
+                if modelo is None
+                else traduzir_lote_com_retentativas(
+                    entradas_pendentes,
+                    modelo=modelo,
+                )
+            )
+        except ErroProvedorPermanente:
+            raise
+        except Exception as erro_lote:
+            houve_divisao_ou_falha = True
+            if len(entradas_pendentes) <= 1:
+                falhas_validacao[
+                    (entradas_pendentes[0]['id'], entradas_pendentes[0]['lang'])
+                ] = str(erro_lote)
+                break
+            if len(entradas_pendentes) > 4:
+                meio = len(entradas_pendentes) // 2
+                print(
+                    f'    [!] Lote de {len(entradas_pendentes)} itens falhou '
+                    f'({erro_lote}); dividindo em {meio} + '
+                    f'{len(entradas_pendentes) - meio}...'
+                )
+                for sublote in (
+                    entradas_pendentes[:meio],
+                    entradas_pendentes[meio:],
+                ):
+                    rec_s, fal_s, _ = _executar_sublote_com_divisao_binaria(
+                        sublote,
+                        cache,
+                        modelo=modelo,
+                    )
+                    recebidas.update(rec_s)
+                    falhas_validacao.update(fal_s)
+                break
+
+            print(
+                f'    [!] Sublote de {len(entradas_pendentes)} itens falhou '
+                f'({erro_lote}); isolando itens individualmente...'
+            )
+            for entrada_unica in entradas_pendentes:
+                chave_unica = (entrada_unica['id'], entrada_unica['lang'])
+                try:
+                    trad_unica = (
+                        traduzir_lote_com_retentativas([entrada_unica])
+                        if modelo is None
+                        else traduzir_lote_com_retentativas(
+                            [entrada_unica],
+                            modelo=modelo,
+                        )
+                    )
+                    rec_u, fal_u = aplicar_traducoes_lote(
+                        [entrada_unica],
+                        trad_unica,
+                        cache,
+                        recebidas,
+                    )
+                    recebidas.update(rec_u)
+                    falhas_validacao.update(fal_u)
+                    if rec_u:
+                        salvar_cache(cache)
+                except ErroProvedorPermanente:
+                    raise
+                except Exception as erro_item:
+                    falhas_validacao[chave_unica] = str(erro_item)
+            break
+
+        recebidas_na_tentativa, falhas_na_tentativa = aplicar_traducoes_lote(
+            entradas_pendentes,
+            traducoes,
+            cache,
+            recebidas,
+        )
+        recebidas.update(recebidas_na_tentativa)
+        falhas_validacao.update(falhas_na_tentativa)
+        if recebidas_na_tentativa:
+            salvar_cache(cache)
+
+        faltantes = set(entradas_por_chave) - recebidas
+        if not faltantes or tentativa + 1 == MAX_TENTATIVAS_CORRECAO_LOTE:
+            break
+
+        print(
+            f'    [!] {len(faltantes)} tradução(ões) incompleta(s); '
+            f'retentando somente os itens pendentes '
+            f'({tentativa + 2}/{MAX_TENTATIVAS_CORRECAO_LOTE}).'
+        )
+        time.sleep(min(5.0, max(0.5, PAUSA_ENTRE_LOTES_SEGUNDOS)))
+        entradas_pendentes = [
+            entradas_por_chave[chave]
+            for chave in sorted(faltantes)
+        ]
+
+    return recebidas, falhas_validacao, houve_divisao_ou_falha
+
+
 def preencher_cache_com_lotes(
     registros: list[dict],
     cache: dict,
@@ -2594,6 +2888,8 @@ def preencher_cache_com_lotes(
     *,
     batch_size: int | None = None,
     idiomas: set[str] | None = None,
+    modelo: str | None = None,
+    hibrido: bool = False,
 ) -> None:
     tamanho_lote = BATCH_SIZE if batch_size is None else batch_size
     if tamanho_lote < 1:
@@ -2637,8 +2933,22 @@ def preencher_cache_com_lotes(
                         or cache.get(f'leitura_kana_{chave_palavra}', ''),
                     )
                     continue
+                frase_valida = valor_cache_traducao_valido_para_idioma(
+                    cache.get(chave_frase),
+                    lang,
+                    frase_en,
+                    is_frase=True,
+                )
+                palavra_valida = valor_cache_traducao_valido_para_idioma(
+                    cache.get(chave_palavra),
+                    lang,
+                    palavra_en,
+                    is_frase=False,
+                )
                 forcar_retraducao = (
                     (numero, lang) in falhas_prioritarias
+                    or not frase_valida
+                    or not palavra_valida
                 )
                 entradas.append({
                     'id': numero,
@@ -2646,26 +2956,8 @@ def preencher_cache_com_lotes(
                     'idioma_destino': config['target'],
                     'frase_ingles': frase_en,
                     'palavra_ingles': palavra_en,
-                    'frase_existente': (
-                        cache.get(chave_frase, '')
-                        if (
-                            not forcar_retraducao
-                            and valor_cache_traducao_valido(
-                                cache.get(chave_frase)
-                            )
-                        )
-                        else ''
-                    ),
-                    'palavra_existente': (
-                        cache.get(chave_palavra, '')
-                        if (
-                            not forcar_retraducao
-                            and valor_cache_traducao_valido(
-                                cache.get(chave_palavra)
-                            )
-                        )
-                        else ''
-                    ),
+                    'frase_existente': cache.get(chave_frase, '') if (not forcar_retraducao and frase_valida) else '',
+                    'palavra_existente': cache.get(chave_palavra, '') if (not forcar_retraducao and palavra_valida) else '',
                     'forcar_retraducao': forcar_retraducao,
                 })
 
@@ -2678,78 +2970,39 @@ def preencher_cache_com_lotes(
             (entrada['id'], entrada['lang']): entrada
             for entrada in entradas
         }
-        recebidas = set()
-        falhas_validacao = {}
-        entradas_pendentes = entradas
+        recebidas: set[tuple[int, str]] = set()
+        falhas_validacao: dict[tuple[int, str], str] = {}
         erro_lote_irrecuperavel = False
-        for tentativa in range(MAX_TENTATIVAS_CORRECAO_LOTE):
-            try:
-                traducoes = traduzir_lote_com_retentativas(entradas_pendentes)
-            except ErroProvedorPermanente:
-                raise
-            except Exception as erro_lote:
-                if len(entradas_pendentes) <= 1:
-                    falhas_validacao[
-                        (entradas_pendentes[0]['id'], entradas_pendentes[0]['lang'])
-                    ] = str(erro_lote)
-                    erro_lote_irrecuperavel = True
-                    break
-                print(
-                    f'    [!] Lote de {len(entradas_pendentes)} itens falhou '
-                    f'({erro_lote}); isolando itens individualmente...'
+
+        if hibrido and modelo is None:
+            grupos_modelo: dict[str, list[dict]] = {}
+            for entrada in entradas:
+                alvo = modelo_para_idioma_hibrido(entrada['lang'])
+                grupos_modelo.setdefault(alvo, []).append(entrada)
+            for modelo_grupo, sub_entradas in grupos_modelo.items():
+                rec_g, fal_g, teve_falha = _executar_sublote_com_divisao_binaria(
+                    sub_entradas,
+                    cache,
+                    modelo=modelo_grupo,
                 )
-                for entrada_unica in entradas_pendentes:
-                    chave_unica = (entrada_unica['id'], entrada_unica['lang'])
-                    try:
-                        trad_unica = traduzir_lote_com_retentativas([entrada_unica])
-                        rec_u, fal_u = aplicar_traducoes_lote(
-                            [entrada_unica],
-                            trad_unica,
-                            cache,
-                            recebidas,
-                        )
-                        recebidas.update(rec_u)
-                        falhas_validacao.update(fal_u)
-                        if rec_u:
-                            salvar_cache(cache)
-                    except ErroProvedorPermanente:
-                        raise
-                    except Exception as erro_item:
-                        falhas_validacao[chave_unica] = str(erro_item)
-                erro_lote_irrecuperavel = True
-                break
-
-            recebidas_na_tentativa, falhas_na_tentativa = aplicar_traducoes_lote(
-                entradas_pendentes,
-                traducoes,
+                recebidas.update(rec_g)
+                falhas_validacao.update(fal_g)
+                erro_lote_irrecuperavel |= teve_falha
+        else:
+            rec_g, fal_g, erro_lote_irrecuperavel = _executar_sublote_com_divisao_binaria(
+                entradas,
                 cache,
-                recebidas,
+                modelo=modelo,
             )
-            recebidas.update(recebidas_na_tentativa)
-            falhas_validacao.update(falhas_na_tentativa)
-            if recebidas_na_tentativa:
-                salvar_cache(cache)
+            recebidas.update(rec_g)
+            falhas_validacao.update(fal_g)
 
-            faltantes = set(entradas_por_chave) - recebidas
-            if not faltantes:
-                break
-            if tentativa + 1 == MAX_TENTATIVAS_CORRECAO_LOTE:
-                break
-
+        if recebidas and not erro_lote_irrecuperavel and PAUSA_ENTRE_LOTES_SEGUNDOS > 0:
             print(
-                f'    [!] {len(faltantes)} tradução(ões) incompleta(s); '
-                f'retentando somente os itens pendentes '
-                f'({tentativa + 2}/{MAX_TENTATIVAS_CORRECAO_LOTE}).'
+                f"Pausa de {PAUSA_ENTRE_LOTES_SEGUNDOS:g}s para respeitar o "
+                f"limite do provedor ({PROVEDOR_IA})..."
             )
-            time.sleep(5)
-            entradas_pendentes = [
-                entradas_por_chave[chave]
-                for chave in sorted(faltantes)
-            ]
-
-        if recebidas and not erro_lote_irrecuperavel:
-            print("Pausa de 5 segundos para respeitar o limite gratuito do Gemini...")
-            time.sleep(5)
+            time.sleep(PAUSA_ENTRE_LOTES_SEGUNDOS)
 
         faltantes = set(entradas_por_chave) - recebidas
         if faltantes:
@@ -3307,6 +3560,9 @@ async def processar_banco_dados(
     gerar_anki_parcial: bool = False,
     incluir_audios_palavras: bool = False,
     pular_audios: bool = False,
+    apenas_traduzir: bool = False,
+    modelo: str | None = None,
+    hibrido: bool = False,
 ):
     modo_apenas_anki = (
         APENAS_GERAR_ANKI
@@ -3357,7 +3613,11 @@ async def processar_banco_dados(
         for lang in ('zh', 'fr', 'es')
     )
     print(
-        f'[i] Variantes regionais solicitadas ao Gemini: {locales_alvo}. '
+        f'[i] Provedor de IA ativo: {PROVEDOR_IA} '
+        f'(modelo base: {modelo or ("híbrido por idioma" if hibrido else modelo_ia)}).'
+    )
+    print(
+        f'[i] Variantes regionais solicitadas ao modelo: {locales_alvo}. '
         'A instrução de locale reduz mistura regional, mas não substitui '
         'revisão linguística.'
     )
@@ -3411,6 +3671,8 @@ async def processar_banco_dados(
             falhas_prioritarias,
             batch_size=batch_size,
             idiomas=idiomas,
+            modelo=modelo,
+            hibrido=hibrido,
         )
         alteracoes_regionais = normalizar_cache_variantes_regionais(
             cache,
@@ -3440,6 +3702,13 @@ async def processar_banco_dados(
             salvar_cache(cache)
         reconciliar_falhas_traducao(registros, cache)
         validar_cache_completo(registros, cache, idiomas=idiomas)
+        if apenas_traduzir:
+            print(
+                f'[SUCESSO] Traduções e campos fonéticos concluídos e validados '
+                f'até o ID {registros[-1]["ID"] if registros else 0} '
+                f'({len(registros)} registros; empacotamento .apkg/.zip pulado via --apenas-traduzir).'
+            )
+            return
 
     baralhos = {}
     midias = {lang: [] for lang in idiomas_ativos}
@@ -3848,6 +4117,11 @@ if __name__ == "__main__":
         help='Não chama EdgeTTS ao montar .apkg (anexa apenas MP3 já existentes).',
     )
     parser.add_argument(
+        '--apenas-traduzir',
+        action='store_true',
+        help='Salva e valida traduções/fonética no cache sem montar arquivos .apkg nem .zip gigante.',
+    )
+    parser.add_argument(
         '--idiomas',
         type=str,
         help='Lista separada por vírgula dos códigos de idioma (ex: ar,zh,ja,ru).',
@@ -3861,6 +4135,16 @@ if __name__ == "__main__":
         '--lote',
         type=int,
         help='Quantidade de registros por lote enviado à API (padrão: 10).',
+    )
+    parser.add_argument(
+        '--modelo',
+        type=str,
+        help='Força um ID de modelo específico para todos os lotes desta execução.',
+    )
+    parser.add_argument(
+        '--hibrido',
+        action='store_true',
+        help='Usa roteamento híbrido por idioma (MODELOS_HIBRIDOS_NANOGPT) na NanoGPT.',
     )
     parser.add_argument(
         '--concorrencia',
@@ -3930,6 +4214,9 @@ if __name__ == "__main__":
                     gerar_anki_parcial=argumentos.gerar_anki_parcial,
                     incluir_audios_palavras=argumentos.incluir_audios_palavras,
                     pular_audios=argumentos.pular_audios,
+                    apenas_traduzir=argumentos.apenas_traduzir,
+                    modelo=argumentos.modelo,
+                    hibrido=argumentos.hibrido,
                 )
             )
     except ErroCotaProvedor as erro:

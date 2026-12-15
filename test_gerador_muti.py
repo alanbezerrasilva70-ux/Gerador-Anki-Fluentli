@@ -1705,5 +1705,231 @@ class RotacaoVozBlocoTests(unittest.TestCase):
         )
 
 
+class NanoGPTMultiProviderAndGuardsTests(unittest.TestCase):
+    def test_resolver_config_provedor_seleciona_nanogpt_sem_gemini_key(self):
+        gerador = importlib.import_module('gerador_muti')
+        with (
+            patch.object(gerador, '_PROVEDOR_FORCADO', ''),
+            patch.object(gerador, '_GEMINI_API_KEY', ''),
+            patch.object(gerador, '_NANOGPT_API_KEY', 'sk-nano-teste'),
+            patch.object(gerador, '_OPENAI_API_KEY', ''),
+            patch.object(gerador, '_CUSTOM_BASE_URL', ''),
+            patch.dict(os.environ, {}, clear=False),
+        ):
+            provedor, key, base_url, modelo, pausa = (
+                gerador._resolver_config_provedor()
+            )
+
+        self.assertEqual(provedor, 'nanogpt')
+        self.assertEqual(key, 'sk-nano-teste')
+        self.assertEqual(base_url, 'https://nano-gpt.com/api/v1')
+        self.assertEqual(modelo, 'openai/gpt-5-mini')
+        self.assertEqual(pausa, 0.5)
+
+    def test_validacao_bloqueia_eco_em_ingles_e_escrita_errada_em_zh(self):
+        gerador = importlib.import_module('gerador_muti')
+        invalido = {
+            'frase_traduzida': "Indeed, I'm often at my desk well before the city fully stirs.",
+            'palavra_traduzida': 'To stir',
+            'frase_vocalizada': '',
+            'palavra_vocalizada': '',
+            'frase_leitura_kana': '',
+            'palavra_leitura_kana': '',
+        }
+        with self.assertRaisesRegex(ValueError, 'escrita esperada'):
+            gerador.validar_resultado_traducao(
+                invalido,
+                'Standard Mandarin as used in mainland China',
+                frase_ingles="Indeed, I'm often at my desk well before the city fully stirs.",
+                palavra_ingles='To stir',
+            )
+
+        registro = {
+            'ID': 1914,
+            'Frase_EN': "Indeed, I'm often at my desk well before the city fully stirs.",
+            'Palavra_EN': 'To stir',
+        }
+        cache_eco = {
+            "1914_Indeed, I'm often at my desk well before the city fully stirs._zh_CN":
+                "Indeed, I'm often at my desk well before the city fully stirs.",
+            'palavra_1914_to stir_zh_CN': 'To stir',
+        }
+        self.assertFalse(
+            gerador.cache_idioma_completo(registro, 'zh', cache_eco)
+        )
+
+        def responder_corrigido(itens, modelo=None):
+            return [
+                {
+                    'id': 1914,
+                    'lang': 'zh',
+                    'frase_traduzida': '的确，我常常在城市完全苏醒前就坐在办公桌前了。',
+                    'palavra_traduzida': '苏醒',
+                    'frase_vocalizada': '',
+                    'palavra_vocalizada': '',
+                    'frase_leitura_kana': '',
+                    'palavra_leitura_kana': '',
+                }
+            ]
+
+        with (
+            patch.object(
+                gerador,
+                'IDIOMAS_CONFIG',
+                {'zh': gerador.IDIOMAS_CONFIG['zh']},
+            ),
+            patch.object(
+                gerador,
+                'traduzir_lote_com_retentativas',
+                side_effect=responder_corrigido,
+            ),
+            patch.object(gerador, 'salvar_cache'),
+            patch.object(gerador.time, 'sleep'),
+        ):
+            gerador.preencher_cache_com_lotes([registro], cache_eco)
+
+        self.assertIn(
+            '的确',
+            cache_eco["1914_Indeed, I'm often at my desk well before the city fully stirs._zh_CN"],
+        )
+        self.assertEqual(cache_eco['palavra_1914_to stir_zh_CN'], '苏醒')
+
+    def test_divisao_binaria_divide_lote_grande_ao_meio_antes_de_isolar_um_a_um(self):
+        gerador = importlib.import_module('gerador_muti')
+        entradas = [
+            {
+                'id': idx,
+                'lang': 'fr',
+                'idioma_destino': 'French as used in France (fr-FR)',
+                'frase_ingles': f'Hello sentence {idx}.',
+                'palavra_ingles': 'hello',
+            }
+            for idx in range(1, 9)
+        ]
+        tamanhos_chamados = []
+
+        def fake_traduzir(itens, modelo=None):
+            tamanhos_chamados.append(len(itens))
+            if len(itens) > 4:
+                raise ValueError('JSON truncado')
+            return [
+                {
+                    'id': item['id'],
+                    'lang': item['lang'],
+                    'frase_traduzida': f"Bonjour {item['id']}.",
+                    'palavra_traduzida': 'bonjour',
+                    'frase_vocalizada': '',
+                    'palavra_vocalizada': '',
+                    'frase_leitura_kana': '',
+                    'palavra_leitura_kana': '',
+                }
+                for item in itens
+            ]
+
+        cache = {}
+        with (
+            patch.object(
+                gerador,
+                'traduzir_lote_com_retentativas',
+                side_effect=fake_traduzir,
+            ),
+            patch.object(gerador, 'salvar_cache'),
+            patch.object(gerador.time, 'sleep'),
+        ):
+            rec, fal, dividiu = gerador._executar_sublote_com_divisao_binaria(
+                entradas,
+                cache,
+            )
+
+        self.assertTrue(dividiu)
+        self.assertEqual(fal, {})
+        self.assertEqual(len(rec), 8)
+        self.assertEqual(tamanhos_chamados, [8, 4, 4])
+
+    def test_modo_hibrido_agrupa_idiomas_por_modelo_na_nanogpt(self):
+        gerador = importlib.import_module('gerador_muti')
+        registros = [
+            {
+                'ID': 1,
+                'Frase_EN': 'Good morning, how are you?',
+                'Palavra_EN': 'morning',
+            }
+        ]
+        modelos_chamados = []
+
+        def responder(itens, modelo=None):
+            modelos_chamados.append((modelo, [i['lang'] for i in itens]))
+            return [
+                {
+                    'id': item['id'],
+                    'lang': item['lang'],
+                    'frase_traduzida': (
+                        'صباح الخير'
+                        if item['lang'] == 'ar'
+                        else ('おはようございます' if item['lang'] == 'ja' else 'Guten Morgen.')
+                    ),
+                    'palavra_traduzida': (
+                        'صباح'
+                        if item['lang'] == 'ar'
+                        else ('朝' if item['lang'] == 'ja' else 'Morgen')
+                    ),
+                    'frase_vocalizada': 'صَبَاحُ الْخَيْرِ' if item['lang'] == 'ar' else '',
+                    'palavra_vocalizada': 'صَبَاحٌ' if item['lang'] == 'ar' else '',
+                    'frase_leitura_kana': 'オハヨウゴザイマス' if item['lang'] == 'ja' else '',
+                    'palavra_leitura_kana': 'アサ' if item['lang'] == 'ja' else '',
+                }
+                for item in itens
+            ]
+
+        cache = {}
+        configs_subset = {
+            k: gerador.IDIOMAS_CONFIG[k]
+            for k in ('ar', 'ja', 'de')
+        }
+        with (
+            patch.object(gerador, 'PROVEDOR_IA', 'nanogpt'),
+            patch.object(gerador, 'IDIOMAS_CONFIG', configs_subset),
+            patch.object(
+                gerador,
+                'traduzir_lote_com_retentativas',
+                side_effect=responder,
+            ),
+            patch.object(gerador, 'salvar_cache'),
+            patch.object(gerador.time, 'sleep'),
+        ):
+            gerador.preencher_cache_com_lotes(
+                registros,
+                cache,
+                hibrido=True,
+            )
+
+        self.assertEqual(
+            modelos_chamados,
+            [
+                ('google/gemini-3-flash-preview', ['ar', 'ja']),
+                ('deepseek/deepseek-v4.1-flash', ['de']),
+            ],
+        )
+
+    def test_http_402_saldo_insuficiente_interrompe_com_erro_permanente(self):
+        gerador = importlib.import_module('gerador_muti')
+
+        class BalanceError(Exception):
+            status_code = 402
+
+        cliente_falso = Mock()
+        cliente_falso.chat.completions.create.side_effect = BalanceError()
+        with (
+            patch.object(gerador, 'client', cliente_falso),
+            patch.object(gerador, 'cliente_lmstudio', None),
+            patch.object(gerador, 'GEMINI_COTA_ESGOTADA', False),
+        ):
+            with self.assertRaisesRegex(
+                gerador.ErroProvedorPermanente,
+                'HTTP 402',
+            ):
+                gerador.chamar_ia_com_fallback('prompt')
+
+
 if __name__ == '__main__':
     unittest.main()
