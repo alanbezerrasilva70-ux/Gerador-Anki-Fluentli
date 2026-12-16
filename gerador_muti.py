@@ -1971,18 +1971,39 @@ def validar_resultado_traducao(
                 resultado['frase_traduzida'],
                 resultado['palavra_traduzida'],
             )
-            if frase_invalida:
-                resultado['frase_vocalizada'] = f_voc
-                _validar_vocalizacao_arabe(
+            try:
+                if frase_invalida:
+                    resultado['frase_vocalizada'] = f_voc
+                    _validar_vocalizacao_arabe(
+                        resultado['frase_traduzida'],
+                        resultado['frase_vocalizada'],
+                    )
+                if palavra_invalida:
+                    resultado['palavra_vocalizada'] = p_voc
+                    _validar_vocalizacao_arabe(
+                        resultado['palavra_traduzida'],
+                        resultado['palavra_vocalizada'],
+                    )
+            except ValueError:
+                if PROVEDOR_IA != 'nanogpt':
+                    raise
+                f_voc, p_voc = reparar_vocalizacao_arabe(
                     resultado['frase_traduzida'],
-                    resultado['frase_vocalizada'],
-                )
-            if palavra_invalida:
-                resultado['palavra_vocalizada'] = p_voc
-                _validar_vocalizacao_arabe(
                     resultado['palavra_traduzida'],
-                    resultado['palavra_vocalizada'],
+                    modelo='google/gemini-3-flash-preview',
                 )
+                if frase_invalida:
+                    resultado['frase_vocalizada'] = f_voc
+                    _validar_vocalizacao_arabe(
+                        resultado['frase_traduzida'],
+                        resultado['frase_vocalizada'],
+                    )
+                if palavra_invalida:
+                    resultado['palavra_vocalizada'] = p_voc
+                    _validar_vocalizacao_arabe(
+                        resultado['palavra_traduzida'],
+                        resultado['palavra_vocalizada'],
+                    )
 
     return resultado
 
@@ -2028,6 +2049,7 @@ def chamar_ia_com_fallback(prompt: str, modelo: str | None = None) -> str:
         return chamar_lmstudio(prompt, instrucao_sistema)
 
     retentou_cota_temporaria = False
+    fallback_seguranca_usado = False
     tentativas_429 = 0
     tentativas_servidor = 0
     while True:
@@ -2106,6 +2128,30 @@ def chamar_ia_com_fallback(prompt: str, modelo: str | None = None) -> str:
                     'LM Studio habilitado explicitamente.'
                     f'{orientacao_espera}'
                 )
+            if status_http == 400 and PROVEDOR_IA == 'nanogpt' and not fallback_seguranca_usado:
+                detalhes_400 = str(erro_api).casefold()
+                resp_400 = getattr(erro_api, 'response', None)
+                texto_resp_400 = str(getattr(resp_400, 'text', '') or '').casefold()
+                if (
+                    'content_policy_violation' in detalhes_400
+                    or 'content_policy_violation' in texto_resp_400
+                    or 'safety filter' in detalhes_400
+                    or 'safety filter' in texto_resp_400
+                    or 'content_filter' in detalhes_400
+                    or 'content_filter' in texto_resp_400
+                ):
+                    modelo_fallback = os.getenv(
+                        'NANOGPT_MODEL_SAFETY_FALLBACK',
+                        MODELOS_HIBRIDOS_NANOGPT.get('de', 'deepseek/deepseek-v4.1-flash'),
+                    ).strip()
+                    if modelo_fallback and modelo_escolhido != modelo_fallback:
+                        fallback_seguranca_usado = True
+                        print(
+                            f'    [!] Filtro de segurança do modelo ({modelo_escolhido}) '
+                            f'bloqueou este lote; alternando para {modelo_fallback}...'
+                        )
+                        modelo_escolhido = modelo_fallback
+                        continue
             if status_http in {400, 401, 402, 403, 404, 422}:
                 raise ErroProvedorPermanente(
                     f'API ({PROVEDOR_IA}/{modelo_escolhido}) recusou a solicitação (HTTP {status_http}). '
@@ -2139,6 +2185,8 @@ def chamar_ia_com_fallback(prompt: str, modelo: str | None = None) -> str:
 def reparar_vocalizacao_arabe(
     frase_traduzida: str,
     palavra_traduzida: str,
+    *,
+    modelo: str | None = None,
 ) -> tuple[str, str]:
     """
     Ask the language model to add harakāt without changing the Arabic text.
@@ -2158,7 +2206,7 @@ def reparar_vocalizacao_arabe(
     - Frase: "{frase_traduzida}"
     - Palavra: "{palavra_traduzida}"
     """
-    modelo_ar = modelo_para_idioma_hibrido('ar') if PROVEDOR_IA == 'nanogpt' else None
+    modelo_ar = modelo or (modelo_para_idioma_hibrido('ar') if PROVEDOR_IA == 'nanogpt' else None)
     texto_json = chamar_ia_com_fallback(prompt, modelo=modelo_ar)
     resposta = json.loads(texto_json)
     if not isinstance(resposta, dict):
@@ -2257,6 +2305,10 @@ def traduzir_lote_com_ia(itens: list[dict], modelo: str | None = None) -> list[d
        textos traduzidos que serão gravados.
     6. Nunca inclua tags como (natural), (informal), (formal), (literal), markdown (**),
        emojis ou avisos de erro. Use Espanhol da Espanha (es-ES) e Francês da França (fr-FR).
+    7. Em japonês (ja) e chinês (zh), escreva números por extenso no alfabeto do idioma
+       (ex.: 二十九, 三十五, 五十点五) em vez de apenas algarismos arábicos no campo
+       palavra_traduzida, e em termos técnicos de programação inclua escrita no alfabeto alvo
+       (katakana em ja, hanzi em zh, cirílico em ru).
 
     Entradas:
     {json.dumps(entradas_prompt, ensure_ascii=False)}

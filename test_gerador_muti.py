@@ -1994,6 +1994,91 @@ class NanoGPTMultiProviderAndGuardsTests(unittest.TestCase):
                 'Standard Japanese as used in Japan',
             )
 
+    def test_nanogpt_http_400_content_policy_faz_fallback_para_deepseek(self):
+        gerador = importlib.import_module('gerador_muti')
+
+        class ContentPolicyError(Exception):
+            status_code = 400
+
+        resposta_ok = type(
+            'Resposta',
+            (),
+            {
+                'choices': [
+                    type(
+                        'Escolha',
+                        (),
+                        {
+                            'message': type(
+                                'Mensagem',
+                                (),
+                                {'content': '{"traducoes": [{"id": 4434}]}'},
+                            )(),
+                        },
+                    )(),
+                ],
+            },
+        )()
+        cliente_falso = Mock()
+        cliente_falso.chat.completions.create.side_effect = [
+            ContentPolicyError('content_policy_violation blocked by safety filters'),
+            resposta_ok,
+        ]
+        with (
+            patch.object(gerador, 'PROVEDOR_IA', 'nanogpt'),
+            patch.object(gerador, 'client', cliente_falso),
+            patch.object(gerador, 'cliente_lmstudio', None),
+            patch.object(gerador, 'GEMINI_COTA_ESGOTADA', False),
+        ):
+            texto = gerador.chamar_ia_com_fallback(
+                'prompt',
+                modelo='openai/gpt-4o-mini',
+            )
+
+        self.assertEqual(texto, '{"traducoes": [{"id": 4434}]}')
+        self.assertEqual(cliente_falso.chat.completions.create.call_count, 2)
+        self.assertEqual(
+            cliente_falso.chat.completions.create.call_args_list[0].kwargs['model'],
+            'openai/gpt-4o-mini',
+        )
+        self.assertEqual(
+            cliente_falso.chat.completions.create.call_args_list[1].kwargs['model'],
+            gerador.MODELOS_HIBRIDOS_NANOGPT['de'],
+        )
+
+    def test_reparar_vocalizacao_arabe_usa_fallback_gemini3_se_divergir(self):
+        gerador = importlib.import_module('gerador_muti')
+        bruto = {
+            'frase_traduzida': 'ذهب الرجل إلى السوق الكبير',
+            'palavra_traduzida': 'السوق',
+            'frase_vocalizada': 'كلمة مختلفة تماما',
+            'palavra_vocalizada': 'السوق',
+            'frase_leitura_kana': '',
+            'palavra_leitura_kana': '',
+        }
+        with (
+            patch.object(gerador, 'PROVEDOR_IA', 'nanogpt'),
+            patch.object(
+                gerador,
+                'reparar_vocalizacao_arabe',
+                side_effect=[
+                    ('كلمة أخرى خاطئة', 'السُّوقِ'),
+                    ('ذَهَبَ الرَّجُلُ إِلَى السُّوقِ الْكَبِيرِ', 'السُّوقِ'),
+                ],
+            ) as reparador,
+        ):
+            res = gerador.validar_resultado_traducao(
+                bruto,
+                'Modern Standard Arabic',
+            )
+
+        self.assertEqual(res['frase_vocalizada'], 'ذَهَبَ الرَّجُلُ إِلَى السُّوقِ الْكَبِيرِ')
+        self.assertEqual(reparador.call_count, 2)
+        self.assertEqual(
+            reparador.call_args_list[1].kwargs['modelo'],
+            'google/gemini-3-flash-preview',
+        )
+
 
 if __name__ == '__main__':
     unittest.main()
