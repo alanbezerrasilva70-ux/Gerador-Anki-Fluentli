@@ -48,8 +48,14 @@ GOOGLE_IMAGEN_ENDPOINT_TEMPLATE = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:predict"
 )
 
+GEMINI_GENERATE_ENDPOINT_TEMPLATE = (
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+)
+
 DEFAULT_NANOGPT_MODEL = "seedream-v4"
 DEFAULT_GOOGLE_MODEL = "imagen-3.0-generate-002"
+# Nano Banana = modelo de imagem do Gemini (API oficial generateContent do Google AI Studio).
+DEFAULT_NANOBANANA_MODEL = "gemini-2.5-flash-image"
 MAX_IMAGE_SIDE_PX = 1080
 TARGET_MAX_BYTES = 150 * 1024
 
@@ -1177,6 +1183,38 @@ def gerar_imagem_via_google_imagen(
     return base64.b64decode(preds[0]["bytesBase64Encoded"])
 
 
+def gerar_imagem_via_nanobanana(
+    prompt: str,
+    api_key: str,
+    model: str = DEFAULT_NANOBANANA_MODEL,
+    aspect_ratio: str = "3:2",
+    session: Optional[Any] = None,
+    timeout: float = 180.0,
+) -> bytes:
+    """Gera imagem com Nano Banana (Gemini image) via `models/{model}:generateContent`."""
+    http = session or requests
+    url = GEMINI_GENERATE_ENDPOINT_TEMPLATE.format(model=model)
+    headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "imageConfig": {"aspectRatio": aspect_ratio},
+        },
+    }
+    resp = http.post(url, headers=headers, json=payload, timeout=timeout)
+    if resp.status_code == 429:
+        raise RuntimeError("HTTP 429: cota do Nano Banana (Gemini API) esgotada; aguarde o reset ou ative faturamento.")
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Erro HTTP {resp.status_code} na Gemini API (Nano Banana): {resp.text[:300]}")
+    for cand in resp.json().get("candidates") or []:
+        for part in (cand.get("content") or {}).get("parts") or []:
+            inline = part.get("inlineData") or part.get("inline_data")
+            if inline and inline.get("data"):
+                return base64.b64decode(inline["data"])
+    raise RuntimeError(f"Resposta do Nano Banana sem imagem: {resp.text[:250]}")
+
+
 def listar_modelos_nanogpt(api_key: str, session: Optional[Any] = None) -> List[Dict[str, Any]]:
     """Consulta modelos de imagem disponíveis e preços em `GET /api/v1/image-models?detailed=true`."""
     http = session or requests
@@ -1412,6 +1450,8 @@ def executar_lote(
             raw_bytes = gerar_imagem_via_nanogpt(item["prompt"], api_key=api_key, model=modelo)
         elif provedor == "google":
             raw_bytes = gerar_imagem_via_google_imagen(item["prompt"], api_key=api_key, model=modelo)
+        elif provedor == "nanobanana":
+            raw_bytes = gerar_imagem_via_nanobanana(item["prompt"], api_key=api_key, model=modelo)
         else:
             raise ValueError(f"Provedor inválido: {provedor!r}")
 
@@ -1456,9 +1496,9 @@ def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--provedor",
-        choices=["nanogpt", "google"],
+        choices=["nanogpt", "google", "nanobanana"],
         default="nanogpt",
-        help="API oficial usada quando --executar estiver ativo (padrão: nanogpt).",
+        help="API usada com --executar: nanogpt, google (Imagen) ou nanobanana (Gemini image via GEMINI_API_KEY).",
     )
     parser.add_argument(
         "--modelo",
@@ -1582,12 +1622,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     itens = construir_catalogo_completo(idiomas=idiomas_filtro, formato=args.formato)
 
     api_key = ""
-    modelo = args.modelo or (
-        DEFAULT_NANOGPT_MODEL if args.provedor == "nanogpt" else DEFAULT_GOOGLE_MODEL
-    )
+    modelo = args.modelo or {
+        "nanogpt": DEFAULT_NANOGPT_MODEL,
+        "google": DEFAULT_GOOGLE_MODEL,
+        "nanobanana": DEFAULT_NANOBANANA_MODEL,
+    }[args.provedor]
     if args.executar:
         env_var = "NANOGPT_API_KEY" if args.provedor == "nanogpt" else "GEMINI_API_KEY"
-        api_key = ler_chave_env(env_var)
+        api_key = ler_chave_env(env_var) or (
+            ler_chave_env("GOOGLE_API_KEY") if env_var == "GEMINI_API_KEY" else ""
+        )
         if not api_key:
             raise RuntimeError(
                 f"Chave {env_var} não encontrada/ativa para executar o provedor {args.provedor}."

@@ -90,7 +90,13 @@ class GerarImagensContentTests(unittest.TestCase):
                 primeiro_destino.parent.mkdir(parents=True, exist_ok=True)
                 primeiro_destino.write_bytes(b"existing-file")
 
-                chamado = mock.Mock(return_value=b"fake-webp-bytes")
+                if gic.Image is not None:
+                    buf = gic.io.BytesIO()
+                    gic.Image.new("RGB", (60, 40), color=(30, 60, 90)).save(buf, format="WEBP")
+                    fake_img_bytes = buf.getvalue()
+                else:
+                    fake_img_bytes = b"fake-webp-bytes"
+                chamado = mock.Mock(return_value=fake_img_bytes)
                 resumo = gic.executar_lote(
                     itens=itens,
                     executar=True,
@@ -125,6 +131,23 @@ class GerarImagensContentTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as ctx:
             gic.gerar_imagem_via_nanogpt("test prompt", api_key="k", session=fake_session)
         self.assertIn("402", str(ctx.exception))
+
+    def test_cliente_nanobanana_extrai_inline_data_e_429(self):
+        fake_session = mock.Mock()
+        encoded = base64.b64encode(b"banana-jpeg").decode("ascii")
+        fake_session.post.return_value = FakeResponse(
+            status_code=200,
+            json_data={"candidates": [{"content": {"parts": [{"text": "ok"}, {"inlineData": {"data": encoded}}]}}]},
+        )
+        out = gic.gerar_imagem_via_nanobanana("prompt", api_key="k", session=fake_session)
+        self.assertEqual(out, b"banana-jpeg")
+        url = fake_session.post.call_args[0][0]
+        self.assertIn("gemini-2.5-flash-image:generateContent", url)
+
+        fake_session.post.return_value = FakeResponse(status_code=429, text="quota")
+        with self.assertRaises(RuntimeError) as ctx:
+            gic.gerar_imagem_via_nanobanana("prompt", api_key="k", session=fake_session)
+        self.assertIn("429", str(ctx.exception))
 
     def test_export_prompts_escreve_documento_completo_com_135_entradas(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
