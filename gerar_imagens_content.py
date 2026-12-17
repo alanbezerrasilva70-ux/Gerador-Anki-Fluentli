@@ -54,8 +54,9 @@ MAX_IMAGE_SIDE_PX = 1080
 TARGET_MAX_BYTES = 150 * 1024
 
 ANTI_DISTORTION_SUFFIX = (
-    "Candid authentic 35mm DSLR documentary photograph, 50mm lens f/2.8, "
+    "3:2 landscape framing, candid authentic 35mm DSLR documentary photograph, 50mm lens f/2.8, "
     "natural realistic lighting and skin texture, relaxed natural hand anatomy, "
+    "vibrant authentic culinary, beverage and environmental color fidelity, "
     "shallow depth of field background with soft bokeh so distant shop signs stay "
     "naturally blurred without illegible gibberish text, photorealistic editorial style, "
     "no 3D CGI plastic look, no warped geometry, no extra limbs or distorted faces."
@@ -271,13 +272,14 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="food-e-drink/fastfood.jpg",
         subpath_template="food-e-drink/fastfood",
         cena_base_en=(
-            "Inviting tabletop spread of authentic local casual street food dishes, fresh herbs, "
-            "warm bread and iced beverages on a sunlit wooden dining table, eye-level perspective"
+            "Dynamic editorial culinary street-level photograph where an attentive server gently places "
+            "steaming traditional local dishes onto a lively sunlit table shared by smiling diners beside occupied background tables "
+            "(never empty vacant chairs), alongside vibrant sauces, fresh herbs and chilled colorful drinks with condensation"
         ),
         detalhes_culturais={
-            "ar": "fresh Dubai casual dining table with grilled flatbread, shawarma wrap, hummus, mint lemonade and vibrant Mediterranean herbs",
-            "zh": "casual authentic Beijing eatery table with freshly steamed dumplings, hand-pulled noodle bowl, chili oil and jasmine tea",
-            "ru": "cozy Moscow casual bistro table with golden baked pirozhki, fresh herb salad, warm berry mors drink and ceramic plates",
+            "ar": "sunlit lively Dubai Emirati courtyard terrace overlooking palm trees and soft-focus Dubai skyscrapers with happy diners seated around tables in background bokeh, smiling server gently setting down a warm copper platter of golden spiced grilled shawarma flatbread, crimson sumac onions, creamy pistachio-topped hummus, crispy herb falafel with rising warm aroma and a tall frosted glass of emerald mint-lemonade with chilled condensation droplets beside seated customer",
+            "zh": "bustling lively authentic Beijing hutong eatery filled with welcoming dining guests chatting at surrounding wooden tables in soft focus with red courtyard lantern and grey tiled roof eaves blurred outside, smiling server setting down a bamboo steamer emitting delicate wisps of hot steam over translucent juicy xiaolongbao soup dumplings beside amber chili-oil hand-pulled noodles and warm golden jasmine tea in porcelain cup",
+            "ru": "warm lively sunlit Moscow corner bistro with friendly guests conversing at neighboring cozy tables out frosted historic window overlooking birch trees, attentive Russian server setting down a glazed ceramic bowl of deep crimson borscht crowned with cool white smetana sour cream and fresh green dill beside golden crusty pirozhki pastries and steaming ruby berry mors infusion",
         },
     ),
     CenaBase(
@@ -289,13 +291,14 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="food-e-drink/cafeteria/newyork_cafe.jpg",
         subpath_template="food-e-drink/cafeteria/{city}-cafe",
         cena_base_en=(
-            "Artisan coffee house interior, warm espresso bar counter with friendly barista "
-            "preparing pour-over or latte beside ceramic cups and pastries"
+            "Iconic sunlit specialty cafe interior beside panoramic windows with warmly occupied tables and lively guests enjoying coffee in background bokeh (never empty chairs), "
+            "skilled barista actively pouring rich steaming hot golden-amber tea or velvety dark roasted coffee toward seated guests with "
+            "delicate curling wisps of hot rising steam and authentic local pastries, unmistakable landmark scenery softly blurred outdoors"
         ),
         detalhes_culturais={
-            "ar": "sunny specialty coffee house in Dubai Jumeirah with warm sandstone walls, barista serving aromatic cardamom coffee and latte",
-            "zh": "cozy indie specialty cafe in a quiet Beijing hutong courtyard, young Chinese barista pouring steamed milk behind wooden bar",
-            "ru": "warm inviting specialty coffee shop in central Moscow with soft morning light through frosted window, smiling Russian barista at espresso machine",
+            "ar": "renowned sunlit Arabian specialty cafe in Downtown Dubai UAE with warm limestone mashrabiya arches and patrons enjoying coffee at nearby tables in gentle background bokeh, Emirati barista carefully pouring shimmering golden-amber cardamom Arabic gahwa coffee from a gleaming ornate brass dallah pot into a delicate porcelain finjan cup for seated guests with delicate translucent wisps of hot steam rising visibly in golden morning sunbeams beside glossy Medjool dates and pistachio sweets, date palms and iconic Burj Khalifa skyline silhouette gracefully blurred outside wide window",
+            "zh": "authentic lively courtyard coffee-and-tea cafe in a classic Beijing China hutong lane with relaxed customers chatting at wooden tables softly blurred behind, young Chinese barista calmly pouring rich dark amber-mahogany coffee from a black gooseneck kettle into handcrafted celadon ceramic cup for seated customer with clear curling wisps of hot steam rising in warm window light beside delicate lotus sesame pastry, upturned grey courtyard roof eaves and subtle red lanterns softly blurred outdoors",
+            "ru": "warm bustling classic corner coffee house in central Moscow Russia with lively guests enjoying pastry and conversation at occupied window tables, smiling Russian barista in neat linen apron pouring dark velvety espresso topped with rich caramel-gold crema beside a steaming glass cup of golden amber sea-buckthorn tea with delicate rising hot steam wisps and layered honey medovik cake, ornate historic Moscow domed skyline and frosted trees softly blurred through tall arched window",
         },
     ),
     CenaBase(
@@ -307,13 +310,14 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="food-e-drink/hamburgueria/newyork_burger_joint.jpg",
         subpath_template="food-e-drink/hamburgueria/{city}-burger-joint",
         cena_base_en=(
-            "Lively modern craft burger bistro counter, smiling server in clean apron handing over "
-            "a tray with freshly grilled burger, crispy fries and cold soda"
+            "Lively modern craft burger bistro counter bustling with friendly customers seated in background bokeh, smiling server in clean apron placing down "
+            "a tray to seated customer with juicy grilled gourmet burger showing glossy melted cheddar and crispy golden fries "
+            "beside a chilled foaming amber soda glass with condensation"
         ),
         detalhes_culturais={
-            "ar": "bright urban gourmet halal burger counter in Dubai City Walk, warm tiles, upbeat staff handing freshly prepared burger basket",
-            "zh": "trendy contemporary gourmet burger shop in Beijing Chaoyang, friendly cashier serving fresh burger combo on stainless tray",
-            "ru": "modern brick-and-oak craft burger bistro in Moscow, cheerful bartender-server placing gourmet burger tray on counter",
+            "ar": "bright urban gourmet halal burger counter in Dubai City Walk UAE with warm sandstone tiles, cheerful diners seated at nearby outdoor tables and palm terrace light, upbeat staff serving toasted sesame-brioche seared beef burger, golden spiced fries and sweating chilled citrus soda",
+            "zh": "trendy lively contemporary gourmet burger kitchen in Beijing Chaoyang China filled with relaxed customers chatting at warm glowing tables, friendly cashier placing crispy artisan burger combo and cold iced beverage onto wooden tray",
+            "ru": "modern warm brick-and-oak craft burger bistro in Moscow Russia bustling with cheerful guests seated around rustic tables, server placing hot juicy marbled burger with melted cheese gloss, golden fries and frosted amber glass for waiting customer",
         },
     ),
     CenaBase(
@@ -325,13 +329,13 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="food-e-drink/restaurante/newyork_restaurant.jpg",
         subpath_template="food-e-drink/restaurante/{city}-restaurant",
         cena_base_en=(
-            "Warm ambient sit-down evening restaurant, attentive waiter/waitress holding a clean "
-            "leather menu standing politely beside a candlelit table for one"
+            "Warm bustling sit-down fine restaurant scene beside panoramic windows with smiling seated guests dining around foreground and background tables (no empty vacant tables), "
+            "attentive waiter gracefully serving freshly cooked steaming gourmet plates and pouring shimmering golden celebratory champagne into tall crystal flute glass beside white-linen table"
         ),
         detalhes_culturais={
-            "ar": "elegant contemporary Middle Eastern restaurant in Dubai with warm brass lanterns softly glowing, welcoming server presenting menu",
-            "zh": "refined modern Chinese dining room in Beijing with warm wood screens and ceramic teapot, smiling waitress presenting menu",
-            "ru": "charming modern Russian bistro restaurant in Moscow with crisp white tablecloth and warm tungsten lamps, attentive waiter holding menu",
+            "ar": "upscale lively golden-hour waterfront restaurant in Dubai Marina UAE with happy diners seated around candlelit linen tables overlooking softly glowing yachts and skyline through tall glass windows, attentive uniformed waiter gently pouring shimmering golden non-alcoholic date-and-apple sparkling champagne mocktail with fine rising bubbles for seated guest beside steaming saffron seafood grilled platter and warm brass lantern accents",
+            "zh": "refined lively golden-hour fine dining restaurant with guests smiling at seated white-linen tables overlooking Beijing China Guomao skyline and warm glowing lanterns outside panoramic window bokeh, graceful Chinese server setting down glistening roasted duck and emerald greens platter with delicate rising warmth beside gleaming crystal flutes of sparkling golden drink",
+            "ru": "refined bustling late-afternoon fine restaurant in central Moscow Russia with seated guests enjoying conversation at neighboring white-linen tables overlooking classic historic arched avenue and golden onion-domed cathedral silhouette outside tall draped windows, glowing brass chandelier bokeh, poised waiter gracefully pouring shimmering golden effervescent champagne into slender fluted crystal glass beside seated diner and steaming roasted filet plate",
         },
     ),
     CenaBase(
@@ -343,13 +347,13 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="lazer-e-entretenimento/leisure-and-entertainment.jpg",
         subpath_template="lazer-e-entretenimento/leisure-and-entertainment",
         cena_base_en=(
-            "Vibrant golden hour urban leisure district, friends walking past theater marquee lights "
-            "and outdoor city fountain plaza enjoying a weekend evening"
+            "Vibrant golden-twilight urban leisure promenade with illuminated fountain plaza, "
+            "friends strolling past warm theater glow and lively waterfront cafe ambiance"
         ),
         detalhes_culturais={
-            "ar": "evening waterfront leisure promenade in Dubai with warm palm uplighting, calm water reflections and blurred tower lights",
-            "zh": "lively modern cultural plaza in Beijing at dusk with warm architectural lighting and relaxed evening strollers",
-            "ru": "scenic twilight cultural boulevard near Gorky Park / Bolshoi area in Moscow with warm streetlamps and relaxed pedestrians",
+            "ar": "golden-blue twilight waterfront leisure promenade in Dubai Downtown UAE with warm palm uplighting, dancing fountain mist reflections and iconic glowing skyline in soft bokeh",
+            "zh": "lively golden-evening cultural plaza in Beijing China with warm glowing red lanterns, sparkling pool fountain and modern cultural pavilion silhouettes in soft focus",
+            "ru": "scenic golden-twilight cultural boulevard near Bolshoi and Gorky Park in Moscow Russia with warm amber streetlamps, classical facade arches and relaxed strollers",
         },
     ),
     CenaBase(
@@ -434,13 +438,13 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="pegando-taxi/newyork_taxi.jpg",
         subpath_template="pegando-taxi/{city}-taxi",
         cena_base_en=(
-            "Street-level candid view of an open passenger taxi door on a clean city avenue, "
+            "Street-level candid view of an open rear passenger taxi door along an iconic city boulevard, "
             "friendly taxi driver glancing back warmly from driver's seat ready to depart"
         ),
         detalhes_culturais={
-            "ar": "cream-beige Dubai city taxi sedan with red roof accent parked beside sunny palm boulevard, polite taxi driver smiling inside cab",
-            "zh": "iconic teal-and-gold Beijing city taxi parked neatly on broad tree-lined avenue, friendly Chinese cab driver turning warmly",
-            "ru": "clean yellow Moscow city taxi parked along a wide paved Moscow street in soft daylight, friendly driver looking back politely",
+            "ar": "cream-beige Dubai city taxi sedan with red roof accent parked beside sunny palm boulevard with futuristic Sheikh Zayed skyscrapers softly blurred ahead, polite taxi driver smiling inside cab",
+            "zh": "iconic teal-and-gold Beijing city taxi parked neatly on broad tree-lined Chang'an avenue with subtle Beijing skyline and red courtyard wall blurred behind, friendly Chinese cab driver turning warmly",
+            "ru": "clean yellow Moscow city taxi parked along a wide paved daylight avenue overlooking classic Moscow historic buildings and golden dome silhouettes in soft bokeh, friendly Russian driver glancing back politely",
         },
     ),
     CenaBase(
@@ -884,13 +888,13 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="viajens-e-turismo/viajens-e-turismo.jpg",
         subpath_template="viajens-e-turismo/viajens-e-turismo",
         cena_base_en=(
-            "Inspiring sunlit iconic landmark skyline view framed cleanly with palm trees or "
-            "scenic riverside boulevard, golden travel photography mood"
+            "Inspiring sunlit iconic destination landmark panoramic scene framed cleanly with local "
+            "waterfront, traditional architecture or historic skyline in golden travel light"
         ),
         detalhes_culturais={
-            "ar": "sweeping golden hour architectural view of Dubai creek promenade with iconic futuristic skyline and calm water",
-            "zh": "panoramic clear daylight view overlooking historic red palace pavilions and autumn trees of Beijing beside tranquil moat",
-            "ru": "classic golden morning skyline view across the Moskva river toward sunlit historic domes and clean embankment promenade",
+            "ar": "breathtaking golden-hour panoramic waterfront of Dubai Creek and Downtown Dubai UAE showing turquoise-gold water rippling softly behind a traditional wooden abra boat, sunlit desert date palms in foreground and iconic towering Burj Khalifa skyline silhouette gleaming cleanly in warm Arabian sunlight",
+            "zh": "panoramic crisp sunlit landmark view in Beijing China overlooking iconic crimson-walled Chinese imperial palace pavilion with upturned golden-glazed roof tiles beside tranquil reflecting moat, emerald weeping willow trees and serene blue afternoon sky",
+            "ru": "sweeping golden-morning landmark view across the calm Moskva river embankment in central Moscow Russia framing colorful onion-domed historic cathedrals, stone bridge arches and classical Kremlin fortress brick towers gleaming cleanly under clear crisp light",
         },
     ),
     CenaBase(
@@ -906,9 +910,9 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
             "agent behind desk politely accepting a passport with suitcases beside counter"
         ),
         detalhes_culturais={
-            "ar": "grand sunlit international airport terminal in Dubai with iconic soaring palms and polite smiling check-in agent",
-            "zh": "huge sunlit modern Beijing international airport hall with soaring curved ceiling and helpful airline desk agent",
-            "ru": "sleek bright Moscow international airport check-in hall, friendly airline clerk handing boarding pass politely",
+            "ar": "grand sunlit Dubai UAE international airport terminal with soaring palm columns, gleaming travertine floor and smiling check-in agent",
+            "zh": "huge sunlit modern Beijing China international airport concourse with soaring curved roof ribs and helpful airline agent",
+            "ru": "sleek bright Moscow Russia international airport departure hall, friendly airline clerk politely handing boarding folder",
         },
     ),
     CenaBase(
@@ -920,13 +924,13 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="viajens-e-turismo/direcao-em-new-york/directions_newyork.jpg",
         subpath_template="viajens-e-turismo/direcao-em-{city}/directions-{city}",
         cena_base_en=(
-            "Friendly local pedestrian in casual city clothes gesturing helpfully down a sunny "
-            "tree-lined sidewalk while talking to a traveler with a small daypack"
+            "Friendly local pedestrian in casual city attire gesturing helpfully down a sunny "
+            "landmark sidewalk while guiding a traveler with a daypack"
         ),
         detalhes_culturais={
-            "ar": "friendly Dubai local pedestrian gesturing down a sunny shaded palm boulevard near modern tram stop in soft focus",
-            "zh": "helpful Beijing local smiling on a clean wide sidewalk lined with ginkgo trees pointing the way gently to a visitor",
-            "ru": "kind Moscow pedestrian in smart trench coat pointing cheerfully down a historic cobblestone avenue near metro entrance bokeh",
+            "ar": "friendly Dubai UAE resident gesturing warmly down a sunlit palm promenade overlooking blurred modern Arabian tram and skyline",
+            "zh": "helpful Beijing China local smiling on a clean wide avenue lined with golden ginkgo trees beside historic grey courtyard walls in soft bokeh",
+            "ru": "kind Moscow Russia pedestrian in smart wool coat pointing cheerfully down a sunlit historic boulevard with classic facade domes softly blurred behind",
         },
     ),
     CenaBase(
@@ -938,13 +942,13 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="viajens-e-turismo/reserva-em-hotel-em-new-york/reservein_hotel_newyork.jpg",
         subpath_template="viajens-e-turismo/reserva-em-hotel-em-{city}/reservein-hotel-{city}",
         cena_base_en=(
-            "Warm luxury boutique hotel reception desk, welcoming receptionist in tailored suit "
-            "handing over keycard folder to arriving guest with rolling suitcase"
+            "Warm five-star boutique hotel reception desk, welcoming concierge in tailored suit "
+            "handing over keycard folder beside chilled welcome glass and floral display"
         ),
         detalhes_culturais={
-            "ar": "serene five-star Dubai hotel lobby with warm travertine marble and soft golden arch lighting, smiling concierge welcoming guest",
-            "zh": "elegant contemporary Beijing hotel reception desk with warm stone wall and tranquil floral arrangement, smiling clerk assisting guest",
-            "ru": "refined classic Moscow boutique hotel lobby with warm brass lighting and polite suited receptionist handing room keycard",
+            "ar": "serene five-star Dubai UAE resort hotel lobby with glowing Arabian marble arches, brass lanterns and warm concierge offering welcoming glass and room keycard",
+            "zh": "elegant contemporary Beijing China hotel reception atrium with serene stone water feature, glowing warm wood screen and smiling clerk greeting guest",
+            "ru": "refined classic Moscow Russia boutique hotel foyer with warm crystal chandeliers, polished marble desk and polite concierge welcoming arriving traveler",
         },
     ),
 )
@@ -1183,11 +1187,71 @@ def listar_modelos_nanogpt(api_key: str, session: Optional[Any] = None) -> List[
     return []
 
 
+def agrupar_em_lotes(itens: List[Dict[str, Any]], tamanho_lote: int = 10) -> List[List[Dict[str, Any]]]:
+    """Divide uma lista de cenas em lotes sequenciais (ex.: 10 em 10 para geração manual no Flow)."""
+    passo = max(1, int(tamanho_lote))
+    return [itens[idx : idx + passo] for idx in range(0, len(itens), passo)]
+
+
+def resumir_status_assets(formato: str = "jpg", idiomas: Optional[Iterable[str]] = None) -> Dict[str, Any]:
+    """Verifica quantos dos 135 destinos já existem em `assets/icons/` e quais excedem 150 KB."""
+    itens = construir_catalogo_completo(idiomas=idiomas, formato=formato)
+    existentes: List[Dict[str, Any]] = []
+    pendentes: List[Dict[str, Any]] = []
+    acima_limite: List[Dict[str, Any]] = []
+    for item in itens:
+        destino = Path(item["caminho_absoluto"])
+        if destino.exists() and destino.stat().st_size > 0:
+            kb = round(destino.stat().st_size / 1024.0, 1)
+            info = {**item, "tamanho_kb": kb}
+            existentes.append(info)
+            if destino.stat().st_size > TARGET_MAX_BYTES:
+                acima_limite.append(info)
+        else:
+            pendentes.append(item)
+    return {
+        "total": len(itens),
+        "existentes": len(existentes),
+        "pendentes": len(pendentes),
+        "acima_150kb": len(acima_limite),
+        "itens_existentes": existentes,
+        "itens_acima_150kb": acima_limite,
+    }
+
+
+def otimizar_assets_existentes(
+    formato: str = "jpg",
+    idiomas: Optional[Iterable[str]] = None,
+    apenas_maiores_kb: int = 150,
+) -> Dict[str, int]:
+    """Recomprime assets já salvos (ex.: baixados manualmente do Flow) para <=1080px e <150 KB."""
+    if Image is None:
+        raise RuntimeError("Pillow (PIL) não disponível neste interpretador Python.")
+    itens = construir_catalogo_completo(idiomas=idiomas, formato=formato)
+    otimizados = 0
+    pulados = 0
+    for item in itens:
+        destino = Path(item["caminho_absoluto"])
+        if not destino.exists() or destino.stat().st_size == 0:
+            continue
+        if destino.stat().st_size <= apenas_maiores_kb * 1024:
+            with Image.open(destino) as img:
+                if max(img.size) <= MAX_IMAGE_SIDE_PX:
+                    pulados += 1
+                    continue
+        raw = destino.read_bytes()
+        novo_tam, _ = otimizar_e_salvar_imagem(raw, destino, formato=formato)
+        otimizados += 1
+        print(f"[OTIMIZADO] {item['caminho_relativo']} -> {novo_tam / 1024:.1f} KB")
+    return {"otimizados": otimizados, "pulados": pulados}
+
+
 def gerar_documento_catalogo(
     output_path: Path = DEFAULT_DOC_PATH,
     formato: str = "jpg",
+    tamanho_lote: int = 10,
 ) -> Path:
-    """Escreve o plano completo + todos os 135 prompts organizados em Markdown."""
+    """Escreve o plano completo + todos os 135 prompts organizados em lotes de 10 em 10."""
     catalogo = construir_catalogo_completo(formato=formato)
     por_idioma: Dict[str, List[Dict[str, Any]]] = {"ar": [], "zh": [], "ru": []}
     for item in catalogo:
@@ -1196,7 +1260,7 @@ def gerar_documento_catalogo(
     linhas: List[str] = [
         "# MÉDIO PRAZO — Plano Completo das 135 Imagens Realistas & Expansão do `constants/content.ts` (`ar`, `zh`, `ru`)",
         "",
-        "> **Regra de ouro antes de rodar qualquer geração paga:** conclua primeiro as traduções **`2066..6080`** na NanoGPT (preservando os ~`US$ 3,02` atuais para texto). Só depois execute este catálogo de imagens!",
+        "> **Estratégia sem desperdício de créditos:** faça primeiro a checagem visual das imagens-teste em `assets/icons/` e depois gere manualmente no Google Flow **de 10 em 10** (ou use `--imprimir-lote <N> --idioma <ar|zh|ru>` no script). Após baixar cada lote de 10 imagens do Flow para os caminhos listados, rode `--otimizar-existentes` para garantir `<= 1080px` e `< 150 KB` antes de ligar em `constants/content.ts`!",
         "",
         "> **Objetivo de qualidade:** **`135` fotografias realistas inéditas** (**`45` cenários únicos × `3` idiomas: Árabe/Dubai, Chinês/Pequim e Russo/Moscou**), adaptadas à cultura cotidiana de cada país, **sem distorções de mãos/rostos ou textos ilegíveis**, otimizadas idealmente para **`< 150 KB`** (`<= 1080px`).",
         "",
@@ -1212,7 +1276,8 @@ def gerar_documento_catalogo(
         "",
         "| Estratégia | Custo para `135` Imagens | Automático via Terminal? | Risco de Bloqueio / Distorção | Recomendação |",
         "| :--- | :---: | :---: | :---: | :--- |",
-        "| **Google Flow PRO (Manual)** | **`$0,00` extra** *(usa créditos Flow PRO)* | Não *(copiar e colar por lote)* | Zero bloqueio · Qualidade Imagen excelente | Bom se sobrar créditos Flow após vídeos Cinema |",
+        "| **Nano Banana Integrado (`image-generator` no chat)** | **Incluído no plano IDE** *(consome cota Antigravity)* | Parcial *(lotes curados no chat + compressão automática)* | Zero bloqueio · **Inspeção visual imediata** | Ideal para amostras-piloto e lotes curados com checagem visual |",
+        "| **Google Flow PRO (Manual `10 em 10`)** | **`$0,00` extra** *(usa créditos Flow PRO)* | Não *(copiar/colar com `--imprimir-lote`)* | Zero bloqueio · Qualidade Imagen excelente | **Recomendado para economizar créditos após aprovar amostras** |",
         "| **NanoGPT API (`Seedream` / `Imagen Fast`)** | **~`$2,43 – $2,70` USD** | **Sim (`--executar`)** | Zero bloqueio · Otimização automática `<150KB` | **Melhor custo-benefício automático pós-tradução** |",
         "| **NanoGPT API (`Flux Pro` / `Nano Banana`)** | **~`$4,05 – $5,94` USD** | **Sim (`--executar`)** | Qualidade premium · Custo intermediário | Opcional se houver saldo folgado |",
         "| **DALL-E 3 (OpenAI)** | `$5,40 – $10,80` USD | Sim | Mais caro + pele com aspecto plástico/CGI | **Evitar** neste lote |",
@@ -1226,6 +1291,7 @@ def gerar_documento_catalogo(
         "2. **Geometria natural e anatomia de mãos:** posicionamento relaxado/segurando objetos simples sem pedidos complexos de múltiplos dedos.",
         "3. **Blindagem contra placas com alfabeto árabe/chinês/cirílico inventado:** fundo com `shallow depth of field` (*bokeh*) mantendo fachadas e letreiros desfocados naturalmente — assim a IA nunca gera caracteres árabes, hanzi ou cirílicos deformados.",
         "4. **Compressão mobile (`<= 1080px`, alvo `< 150 KB`):** evita inflar o instalador `.aab` / `.ipa` como os antigos arquivos de 19–29 MB em `assets/images` apontados no [`QA_Report.md`](../../06_qualidade_e_relatorios/QA_Report.md).",
+        "5. **Ambientes vivos (sempre pessoas ao redor, nunca mesas vazias):** cafés, restaurantes e lanchonetes priorizam clientes reais conversando nas mesas ao redor (em *bokeh* natural) e o atendente/barista servindo na hora, transmitindo sensação de lugar autêntico e movimentado.",
         "",
         "---",
         "",
@@ -1244,6 +1310,15 @@ def gerar_documento_catalogo(
         "# 4. Lote completo de 1 idioma (45 imagens) ou todos (135 imagens), pulando arquivos já existentes:",
         "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --executar --idioma ar --modelo seedream-v4",
         "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --executar --formato webp --modelo seedream-v4",
+        "# 5. Fluxo Manual Recomendado (10 em 10 no Google Flow, custo $0 extra):",
+        "#    a) Exibir exatamente 10 prompts prontos para copiar no terminal (ex.: Lote 1 de ar = cenas 01..10):",
+        "python h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --idioma ar --imprimir-lote 1 --tamanho-lote 10",
+        "",
+        "#    b) Conferir progresso e quais assets já estão salvos em assets/icons/:",
+        "python h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --status",
+        "",
+        "#    c) Recomprimir arquivos salvos manualmente do Flow para <= 1080px e < 150 KB:",
+        "python h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --otimizar-existentes",
         "```",
         "",
         "> **Passo seguinte depois das 135 imagens geradas:** criar os blocos `'ar'`, `'zh'` e `'ru'` dentro de `SCENARIO_DATA` em [`constants/content.ts`](../../../constants/content.ts) (e chaves em `locales/`) ligando cada `require('../assets/icons/...')` exatamente aos caminhos abaixo.",
@@ -1265,14 +1340,20 @@ def gerar_documento_catalogo(
             "*(Nota de espelhamento: as entradas `#1`, `#6`, `#7` e `#17` atendem tanto a Categoria quanto o Cenário único, replicando exatamente a proporção 49 entradas / 45 arquivos do `'en'`.)*"
         )
         linhas.append("")
-        for item in por_idioma[codigo]:
-            nota = f" *({item['shared_note']})*" if item["shared_note"] else ""
-            linhas.append(
-                f"### `{item['numero_cena']:02d}/45` · {item['titulo_pt']} (`{item['i18n_key']}`){nota}"
-            )
-            linhas.append(f"- **Salvar em:** `assets/icons/{item['caminho_relativo']}` *(espelho EN: `{item['subpath_en']}`)*")
-            linhas.append(f"- **Prompt:** `{item['prompt']}`")
+        lotes = agrupar_em_lotes(por_idioma[codigo], tamanho_lote=tamanho_lote)
+        for idx_lote, grupo in enumerate(lotes, start=1):
+            ini = grupo[0]["numero_cena"]
+            fim = grupo[-1]["numero_cena"]
+            linhas.append(f"#### Lote Manual {idx_lote:02d}/{len(lotes):02d} — Cenas `{ini:02d}..{fim:02d}`")
             linhas.append("")
+            for item in grupo:
+                nota = f" *({item['shared_note']})*" if item["shared_note"] else ""
+                linhas.append(
+                    f"### `{item['numero_cena']:02d}/45` · {item['titulo_pt']} (`{item['i18n_key']}`){nota}"
+                )
+                linhas.append(f"- **Salvar em:** `assets/icons/{item['caminho_relativo']}` *(espelho EN: `{item['subpath_en']}`)*")
+                linhas.append(f"- **Prompt:** `{item['prompt']}`")
+                linhas.append("")
         linhas.append("---")
         linhas.append("")
 
@@ -1408,6 +1489,28 @@ def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         action="store_true",
         help="Lista modelos de imagem disponíveis na NanoGPT via GET /api/v1/image-models.",
     )
+    parser.add_argument(
+        "--imprimir-lote",
+        type=int,
+        default=None,
+        help="Imprime no terminal apenas o lote manual N (ex.: 1..5) de 10 em 10 prompts por idioma.",
+    )
+    parser.add_argument(
+        "--tamanho-lote",
+        type=int,
+        default=10,
+        help="Quantidade de prompts por lote manual ao usar --imprimir-lote (padrão: 10).",
+    )
+    parser.add_argument(
+        "--status",
+        action="store_true",
+        help="Mostra quantos dos 135 assets já existem em assets/icons/ e quais ultrapassam 150 KB.",
+    )
+    parser.add_argument(
+        "--otimizar-existentes",
+        action="store_true",
+        help="Comprime assets já salvos (ex.: baixados manualmente do Flow) para <= 1080px e < 150 KB.",
+    )
     return parser.parse_args(argv)
 
 
@@ -1417,9 +1520,52 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not validacao["valido"]:
         raise RuntimeError(f"Catálogo inválido: {validacao}")
 
+    idiomas_filtro = ["ar", "zh", "ru"] if args.idioma == "todos" else [args.idioma]
+
     if args.export_prompts:
-        out = gerar_documento_catalogo(Path(args.saida_doc), formato=args.formato)
+        out = gerar_documento_catalogo(
+            Path(args.saida_doc),
+            formato=args.formato,
+            tamanho_lote=args.tamanho_lote,
+        )
         print(f"CATALOGO_EXPORTADO: {out} ({validacao['total_imagens']} prompts)")
+        return 0
+
+    if args.status:
+        resumo_status = resumir_status_assets(formato=args.formato, idiomas=idiomas_filtro)
+        print(
+            f"STATUS_ASSETS: total={resumo_status['total']} | "
+            f"existentes={resumo_status['existentes']} | "
+            f"pendentes={resumo_status['pendentes']} | "
+            f"acima_150kb={resumo_status['acima_150kb']}"
+        )
+        for ex in resumo_status["itens_existentes"]:
+            alerta = " [ACIMA 150KB]" if ex["tamanho_kb"] > 150 else ""
+            print(f"  [OK] {ex['idioma']} #{ex['numero_cena']:02d} ({ex['tamanho_kb']} KB){alerta} -> assets/icons/{ex['caminho_relativo']}")
+        return 0
+
+    if args.otimizar_existentes:
+        res_opt = otimizar_assets_existentes(formato=args.formato, idiomas=idiomas_filtro)
+        print(f"OTIMIZACAO_CONCLUIDA: {json.dumps(res_opt, ensure_ascii=False)}")
+        return 0
+
+    if args.imprimir_lote is not None:
+        if args.imprimir_lote < 1:
+            raise ValueError("--imprimir-lote precisa ser >= 1.")
+        for codigo in idiomas_filtro:
+            itens_lang = construir_catalogo_completo(idiomas=[codigo], formato=args.formato)
+            lotes = agrupar_em_lotes(itens_lang, tamanho_lote=args.tamanho_lote)
+            if args.imprimir_lote > len(lotes):
+                raise ValueError(
+                    f"Lote {args.imprimir_lote} fora do intervalo para {codigo} (1..{len(lotes)})."
+                )
+            grupo = lotes[args.imprimir_lote - 1]
+            print(f"=== {codigo.upper()} | LOTE {args.imprimir_lote}/{len(lotes)} (Cenas {grupo[0]['numero_cena']:02d}..{grupo[-1]['numero_cena']:02d}) ===")
+            for it in grupo:
+                existe = "OK" if Path(it["caminho_absoluto"]).exists() else "PENDENTE"
+                print(f"[{it['numero_cena']:02d}/45 | {existe}] {it['titulo_pt']}")
+                print(f"Salvar em: assets/icons/{it['caminho_relativo']}")
+                print(f"Prompt: {it['prompt']}\n")
         return 0
 
     if args.listar_modelos:
@@ -1428,7 +1574,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps(modelos[:25], ensure_ascii=False, indent=2))
         return 0
 
-    idiomas_filtro = ["ar", "zh", "ru"] if args.idioma == "todos" else [args.idioma]
     itens = construir_catalogo_completo(idiomas=idiomas_filtro, formato=args.formato)
 
     api_key = ""

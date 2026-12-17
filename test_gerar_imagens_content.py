@@ -133,8 +133,32 @@ class GerarImagensContentTests(unittest.TestCase):
             texto = doc_path.read_text(encoding="utf-8")
             self.assertIn("`01/45`", texto)
             self.assertIn("`45/45`", texto)
+            self.assertIn("Lote Manual 01/05", texto)
             self.assertEqual(texto.count("- **Salvar em:**"), 135)
             self.assertEqual(texto.count("- **Prompt:**"), 135)
+
+    def test_agrupar_em_lotes_divide_45_cenas_de_10_em_10(self):
+        itens = gic.construir_catalogo_completo(idiomas=["ar"])
+        lotes = gic.agrupar_em_lotes(itens, tamanho_lote=10)
+        self.assertEqual([len(l) for l in lotes], [10, 10, 10, 10, 5])
+        self.assertEqual(lotes[0][0]["numero_cena"], 1)
+        self.assertEqual(lotes[0][-1]["numero_cena"], 10)
+        self.assertEqual(lotes[-1][-1]["numero_cena"], 45)
+
+    def test_resumir_status_assets_detecta_arquivo_existente_e_acima_150kb(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            with mock.patch.object(gic, "ICONS_DIR", tmp_path):
+                itens = gic.construir_catalogo_completo(idiomas=["ar"])
+                destino_grande = Path(itens[8]["caminho_absoluto"])
+                destino_grande.parent.mkdir(parents=True, exist_ok=True)
+                destino_grande.write_bytes(b"x" * (160 * 1024))
+
+                resumo = gic.resumir_status_assets(idiomas=["ar"])
+                self.assertEqual(resumo["total"], 45)
+                self.assertEqual(resumo["existentes"], 1)
+                self.assertEqual(resumo["pendentes"], 44)
+                self.assertEqual(resumo["acima_150kb"], 1)
 
 
 if __name__ == "__main__":
