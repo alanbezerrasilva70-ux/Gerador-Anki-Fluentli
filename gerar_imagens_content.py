@@ -51,11 +51,15 @@ GOOGLE_IMAGEN_ENDPOINT_TEMPLATE = (
 GEMINI_GENERATE_ENDPOINT_TEMPLATE = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )
+REPLICATE_MODEL_ENDPOINT_TEMPLATE = (
+    "https://api.replicate.com/v1/models/{model}/predictions"
+)
 
 DEFAULT_NANOGPT_MODEL = "seedream-v4"
 DEFAULT_GOOGLE_MODEL = "imagen-3.0-generate-002"
 # Nano Banana = modelo de imagem do Gemini (API oficial generateContent do Google AI Studio).
 DEFAULT_NANOBANANA_MODEL = "gemini-2.5-flash-image"
+DEFAULT_REPLICATE_MODEL = "black-forest-labs/flux-schnell"
 MAX_IMAGE_SIDE_PX = 1080
 TARGET_MAX_BYTES = 150 * 1024
 
@@ -1215,6 +1219,81 @@ def gerar_imagem_via_nanobanana(
     raise RuntimeError(f"Resposta do Nano Banana sem imagem: {resp.text[:250]}")
 
 
+def gerar_imagem_via_replicate(
+    prompt: str,
+    api_key: str,
+    model: str = DEFAULT_REPLICATE_MODEL,
+    aspect_ratio: str = "3:2",
+    session: Optional[Any] = None,
+    timeout: float = 180.0,
+) -> bytes:
+    """Gera imagem via Replicate API (`POST /v1/models/{model}/predictions`) com Prefer: wait."""
+    http = session or requests
+    url = REPLICATE_MODEL_ENDPOINT_TEMPLATE.format(model=model)
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Prefer": "wait=60",
+    }
+    payload = {
+        "input": {
+            "prompt": prompt,
+            "aspect_ratio": aspect_ratio,
+            "output_format": "jpg",
+        }
+    }
+    resp = http.post(url, headers=headers, json=payload, timeout=timeout)
+    if resp.status_code in (402, 429):
+        raise RuntimeError(
+            f"HTTP {resp.status_code}: cota ou saldo gratuito do Replicate atingido."
+        )
+    if resp.status_code >= 400:
+        raise RuntimeError(
+            f"Erro HTTP {resp.status_code} na Replicate API: {resp.text[:300]}"
+        )
+    body = resp.json()
+    deadline = time.monotonic() + timeout
+    while body.get("status") in ("starting", "processing") and (body.get("urls") or {}).get("get"):
+        if time.monotonic() > deadline:
+            raise RuntimeError("Timeout aguardando geração da imagem no Replicate.")
+        time.sleep(1.5)
+        poll_resp = http.get(
+            body["urls"]["get"],
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=30.0,
+        )
+        poll_resp.raise_for_status()
+        body = poll_resp.json()
+    if body.get("status") == "failed":
+        raise RuntimeError(f"Replicate falhou: {body.get('error') or 'erro desconhecido'}")
+    output = body.get("output")
+    img_url = output[0] if isinstance(output, list) and output else (output if isinstance(output, str) else "")
+    if not img_url:
+        raise RuntimeError(f"Resposta do Replicate sem URL de saída: {str(body)[:250]}")
+    img_resp = http.get(img_url, timeout=timeout)
+    if img_resp.status_code >= 400:
+        raise RuntimeError(f"Falha ao baixar imagem do Replicate ({img_resp.status_code}).")
+    return img_resp.content
+
+
+def _chamar_provedor_imagem(
+    provedor: str,
+    prompt: str,
+    api_key: str,
+    modelo: str,
+) -> bytes:
+    """Despacha geração de imagem para o provedor configurado."""
+    if provedor == "nanogpt":
+        return gerar_imagem_via_nanogpt(prompt, api_key=api_key, model=modelo)
+    if provedor == "google":
+        return gerar_imagem_via_google_imagen(prompt, api_key=api_key, model=modelo)
+    if provedor == "nanobanana":
+        return gerar_imagem_via_nanobanana(prompt, api_key=api_key, model=modelo)
+    if provedor == "replicate":
+        return gerar_imagem_via_replicate(prompt, api_key=api_key, model=modelo)
+    raise ValueError(f"Provedor inválido: {provedor!r}")
+
+
 def listar_modelos_nanogpt(api_key: str, session: Optional[Any] = None) -> List[Dict[str, Any]]:
     """Consulta modelos de imagem disponíveis e preços em `GET /api/v1/image-models?detailed=true`."""
     http = session or requests
@@ -1417,6 +1496,10 @@ def executar_lote(
     atraso: float,
     sobrescrever: bool,
     gerador_fn: Optional[Callable[[str], bytes]] = None,
+    fallback_provedor: Optional[str] = None,
+    fallback_modelo: str = "",
+    fallback_api_key: str = "",
+    fallback_fn: Optional[Callable[[str], bytes]] = None,
 ) -> Dict[str, Any]:
     """Executa simulação (`dry-run`) ou geração real via API oficial com retomada idempotente."""
     selecionados = [it for it in itens if it["numero_cena"] >= inicio]
@@ -1424,6 +1507,7 @@ def executar_lote(
         selecionados = selecionados[: max(0, limite)]
 
     geradas = 0
+    geradas_fallback = 0
     puladas = 0
     simuladas = 0
     otimizadas_pil = 0
@@ -1444,16 +1528,30 @@ def executar_lote(
             )
             continue
 
-        if gerador_fn is not None:
-            raw_bytes = gerador_fn(item["prompt"])
-        elif provedor == "nanogpt":
-            raw_bytes = gerar_imagem_via_nanogpt(item["prompt"], api_key=api_key, model=modelo)
-        elif provedor == "google":
-            raw_bytes = gerar_imagem_via_google_imagen(item["prompt"], api_key=api_key, model=modelo)
-        elif provedor == "nanobanana":
-            raw_bytes = gerar_imagem_via_nanobanana(item["prompt"], api_key=api_key, model=modelo)
-        else:
-            raise ValueError(f"Provedor inválido: {provedor!r}")
+        try:
+            if gerador_fn is not None:
+                raw_bytes = gerador_fn(item["prompt"])
+            else:
+                raw_bytes = _chamar_provedor_imagem(provedor, item["prompt"], api_key, modelo)
+        except Exception as erro_principal:
+            pode_fallback = bool(fallback_fn is not None or (fallback_provedor and fallback_api_key))
+            if not pode_fallback:
+                raise
+            print(
+                f"[FALLBACK -> {fallback_provedor or 'reserva'}] "
+                f"{item['caminho_relativo']} ({erro_principal})"
+            )
+            if fallback_fn is not None:
+                raw_bytes = fallback_fn(item["prompt"])
+            else:
+                modelo_fb = fallback_modelo or _modelo_padrao_provedor(fallback_provedor or "")
+                raw_bytes = _chamar_provedor_imagem(
+                    fallback_provedor or "",
+                    item["prompt"],
+                    fallback_api_key,
+                    modelo_fb,
+                )
+            geradas_fallback += 1
 
         tamanho, usou_pil = otimizar_e_salvar_imagem(raw_bytes, destino, formato=formato)
         geradas += 1
@@ -1471,11 +1569,31 @@ def executar_lote(
         "selecionados": len(selecionados),
         "simuladas": simuladas,
         "geradas": geradas,
+        "geradas_fallback": geradas_fallback,
         "puladas": puladas,
         "otimizadas_pil": otimizadas_pil,
         "bytes_totais": bytes_totais,
         "pil_disponivel": Image is not None,
     }
+
+
+def _modelo_padrao_provedor(provedor: str) -> str:
+    return {
+        "nanogpt": DEFAULT_NANOGPT_MODEL,
+        "google": DEFAULT_GOOGLE_MODEL,
+        "nanobanana": DEFAULT_NANOBANANA_MODEL,
+        "replicate": DEFAULT_REPLICATE_MODEL,
+    }[provedor]
+
+
+def _resolver_chave_provedor(provedor: str) -> tuple[str, str]:
+    """Retorna `(nome_env_esperado, valor_chave)` para o provedor escolhido."""
+    if provedor == "nanogpt":
+        return "NANOGPT_API_KEY", ler_chave_env("NANOGPT_API_KEY")
+    if provedor == "replicate":
+        return "REPLICATE_API_TOKEN", ler_chave_env("REPLICATE_API_TOKEN")
+    chave = ler_chave_env("GEMINI_API_KEY") or ler_chave_env("GOOGLE_API_KEY")
+    return "GEMINI_API_KEY", chave
 
 
 def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
@@ -1496,14 +1614,25 @@ def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--provedor",
-        choices=["nanogpt", "google", "nanobanana"],
+        choices=["nanogpt", "google", "nanobanana", "replicate"],
         default="nanogpt",
-        help="API usada com --executar: nanogpt, google (Imagen) ou nanobanana (Gemini image via GEMINI_API_KEY).",
+        help="API principal com --executar: nanogpt, nanobanana (GEMINI_API_KEY), replicate (REPLICATE_API_TOKEN) ou google.",
     )
     parser.add_argument(
         "--modelo",
         default="",
-        help="Slug do modelo de imagem (ex.: seedream-v4, flux-1.1-pro, imagen-3.0-generate-002).",
+        help="Slug do modelo principal (ex.: nano-banana-3, seedream-v4, black-forest-labs/flux-schnell).",
+    )
+    parser.add_argument(
+        "--fallback",
+        choices=["nenhum", "replicate", "nanogpt", "nanobanana"],
+        default="nenhum",
+        help="Provedor reserva automático caso o principal falhe/esgote saldo (ex.: --fallback replicate).",
+    )
+    parser.add_argument(
+        "--modelo-reserva",
+        default="",
+        help="Modelo opcional do provedor reserva (padrão do Replicate: black-forest-labs/flux-schnell).",
     )
     parser.add_argument("--inicio", type=int, default=1, help="Número inicial da cena (1..45).")
     parser.add_argument("--limite", type=int, default=None, help="Limite máximo de imagens neste lote.")
@@ -1622,25 +1751,40 @@ def main(argv: Optional[List[str]] = None) -> int:
     itens = construir_catalogo_completo(idiomas=idiomas_filtro, formato=args.formato)
 
     api_key = ""
-    modelo = args.modelo or {
-        "nanogpt": DEFAULT_NANOGPT_MODEL,
-        "google": DEFAULT_GOOGLE_MODEL,
-        "nanobanana": DEFAULT_NANOBANANA_MODEL,
-    }[args.provedor]
+    modelo = args.modelo or _modelo_padrao_provedor(args.provedor)
+    fallback_provedor = None if args.fallback == "nenhum" else args.fallback
+    fallback_modelo = (
+        args.modelo_reserva or (_modelo_padrao_provedor(fallback_provedor) if fallback_provedor else "")
+    )
+    fallback_api_key = ""
     if args.executar:
-        env_var = "NANOGPT_API_KEY" if args.provedor == "nanogpt" else "GEMINI_API_KEY"
-        api_key = ler_chave_env(env_var) or (
-            ler_chave_env("GOOGLE_API_KEY") if env_var == "GEMINI_API_KEY" else ""
-        )
-        if not api_key:
+        env_var, api_key = _resolver_chave_provedor(args.provedor)
+        if fallback_provedor:
+            fb_env_var, fallback_api_key = _resolver_chave_provedor(fallback_provedor)
+            if not fallback_api_key:
+                print(
+                    f"[AVISO] Provedor reserva {fallback_provedor} sem chave {fb_env_var} no .env; fallback desativado."
+                )
+                fallback_provedor = None
+        if not api_key and not fallback_api_key:
             raise RuntimeError(
                 f"Chave {env_var} não encontrada/ativa para executar o provedor {args.provedor}."
             )
+        if not api_key and fallback_provedor:
+            print(f"[INFO] Sem chave {env_var}; usando diretamente o provedor reserva {fallback_provedor}.")
+            provedor_ativo = fallback_provedor
+            modelo = fallback_modelo
+            api_key = fallback_api_key
+            fallback_provedor = None
+        else:
+            provedor_ativo = args.provedor
+    else:
+        provedor_ativo = args.provedor
 
     resumo = executar_lote(
         itens=itens,
         executar=bool(args.executar),
-        provedor=args.provedor,
+        provedor=provedor_ativo,
         modelo=modelo,
         api_key=api_key,
         formato=args.formato,
@@ -1648,6 +1792,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         inicio=args.inicio,
         atraso=args.atraso,
         sobrescrever=args.sobrescrever,
+        fallback_provedor=fallback_provedor,
+        fallback_modelo=fallback_modelo,
+        fallback_api_key=fallback_api_key,
     )
     print(f"RESUMO_LOTE: {json.dumps(resumo, ensure_ascii=False)}")
     if Image is None:

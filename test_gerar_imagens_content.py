@@ -149,6 +149,49 @@ class GerarImagensContentTests(unittest.TestCase):
             gic.gerar_imagem_via_nanobanana("prompt", api_key="k", session=fake_session)
         self.assertIn("429", str(ctx.exception))
 
+    def test_cliente_replicate_e_fallback_automatico_em_402(self):
+        buf = gic.io.BytesIO()
+        if gic.Image is not None:
+            gic.Image.new("RGB", (60, 40), color=(20, 40, 80)).save(buf, format="JPEG")
+            jpg_bytes = buf.getvalue()
+        else:
+            jpg_bytes = b"fake-jpg"
+
+        fake_session = mock.Mock()
+        fake_session.post.return_value = FakeResponse(
+            status_code=201,
+            json_data={"status": "succeeded", "output": ["https://cdn.example/out.jpg"]},
+        )
+        fake_session.get.return_value = FakeResponse(status_code=200, content=jpg_bytes)
+        out = gic.gerar_imagem_via_replicate("prompt", api_key="rep_key", session=fake_session)
+        self.assertEqual(out, jpg_bytes)
+        self.assertIn("api.replicate.com/v1/models/", fake_session.post.call_args[0][0])
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with mock.patch.object(gic, "ICONS_DIR", Path(tmp_dir)):
+                itens = gic.construir_catalogo_completo(idiomas=["ru"])
+                falha_principal = mock.Mock(side_effect=RuntimeError("HTTP 402: Saldo insuficiente"))
+                reserva_ok = mock.Mock(return_value=jpg_bytes)
+                resumo = gic.executar_lote(
+                    itens=itens,
+                    executar=True,
+                    provedor="nanogpt",
+                    modelo="nano-banana-3",
+                    api_key="nanogpt_k",
+                    formato="jpg",
+                    limite=1,
+                    inicio=1,
+                    atraso=0,
+                    sobrescrever=False,
+                    gerador_fn=falha_principal,
+                    fallback_provedor="replicate",
+                    fallback_api_key="rep_k",
+                    fallback_fn=reserva_ok,
+                )
+                self.assertEqual(resumo["geradas"], 1)
+                self.assertEqual(resumo["geradas_fallback"], 1)
+                reserva_ok.assert_called_once()
+
     def test_export_prompts_escreve_documento_completo_com_135_entradas(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             doc_path = Path(tmp_dir) / "catalogo.md"
