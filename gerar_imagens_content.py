@@ -983,7 +983,8 @@ def montar_prompt_realista(cena: CenaBase, idioma: IdiomaAlvo) -> str:
     detalhe_local = cena.detalhes_culturais[idioma.codigo]
     return (
         f"{cena.cena_base_en}. Localized in {idioma.cidade_en}: {detalhe_local}, "
-        f"{idioma.ambiente_en}. {ANTI_DISTORTION_SUFFIX}"
+        f"{idioma.ambiente_en}, set in an upscale modern city-center or iconic tourist-district "
+        f"setting with lively natural atmosphere and people around. {ANTI_DISTORTION_SUFFIX}"
     )
 
 
@@ -1292,6 +1293,7 @@ def gerar_documento_catalogo(
         "3. **Blindagem contra placas com alfabeto árabe/chinês/cirílico inventado:** fundo com `shallow depth of field` (*bokeh*) mantendo fachadas e letreiros desfocados naturalmente — assim a IA nunca gera caracteres árabes, hanzi ou cirílicos deformados.",
         "4. **Compressão mobile (`<= 1080px`, alvo `< 150 KB`):** evita inflar o instalador `.aab` / `.ipa` como os antigos arquivos de 19–29 MB em `assets/images` apontados no [`QA_Report.md`](../../06_qualidade_e_relatorios/QA_Report.md).",
         "5. **Ambientes vivos (sempre pessoas ao redor, nunca mesas vazias):** cafés, restaurantes e lanchonetes priorizam clientes reais conversando nas mesas ao redor (em *bokeh* natural) e o atendente/barista servindo na hora, transmitindo sensação de lugar autêntico e movimentado.",
+        "6. **Áreas centrais modernas e bairros turísticos famosos:** todas as cenas (restaurantes, barbearias, fachadas de lojas, hotéis e ruas) priorizam o centro moderno e pontos turísticos icônicos de Dubai, Pequim e Moscou.",
         "",
         "---",
         "",
