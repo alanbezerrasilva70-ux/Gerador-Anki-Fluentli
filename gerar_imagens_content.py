@@ -291,14 +291,17 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="food-e-drink/cafeteria/newyork_cafe.jpg",
         subpath_template="food-e-drink/cafeteria/{city}-cafe",
         cena_base_en=(
-            "Iconic sunlit specialty cafe interior beside panoramic windows with warmly occupied tables and lively guests enjoying coffee in background bokeh (never empty chairs), "
-            "skilled barista actively pouring rich steaming hot golden-amber tea or velvety dark roasted coffee toward seated guests with "
-            "delicate curling wisps of hot rising steam and authentic local pastries, unmistakable landmark scenery softly blurred outdoors"
+            "Contemporary 2026 specialty coffee bar in a busy modern city-center, sleek espresso counter with "
+            "a modern chrome espresso machine, barista in a clean apron serving customers seated at the bar counter "
+            "and at nearby tables (always people being served, never empty seats), placing or pouring freshly brewed "
+            "deep dark-brown espresso coffee with natural hazelnut crema into a ceramic cup, clearly visible wisps of "
+            "hot steam rising from the cup, realistic true coffee color (dark brown, not golden or amber), "
+            "modern minimalist interior with warm wood, concrete and glass"
         ),
         detalhes_culturais={
-            "ar": "renowned sunlit Arabian specialty cafe in Downtown Dubai UAE with warm limestone mashrabiya arches and patrons enjoying coffee at nearby tables in gentle background bokeh, Emirati barista carefully pouring shimmering golden-amber cardamom Arabic gahwa coffee from a gleaming ornate brass dallah pot into a delicate porcelain finjan cup for seated guests with delicate translucent wisps of hot steam rising visibly in golden morning sunbeams beside glossy Medjool dates and pistachio sweets, date palms and iconic Burj Khalifa skyline silhouette gracefully blurred outside wide window",
-            "zh": "authentic lively courtyard coffee-and-tea cafe in a classic Beijing China hutong lane with relaxed customers chatting at wooden tables softly blurred behind, young Chinese barista calmly pouring rich dark amber-mahogany coffee from a black gooseneck kettle into handcrafted celadon ceramic cup for seated customer with clear curling wisps of hot steam rising in warm window light beside delicate lotus sesame pastry, upturned grey courtyard roof eaves and subtle red lanterns softly blurred outdoors",
-            "ru": "warm bustling classic corner coffee house in central Moscow Russia with lively guests enjoying pastry and conversation at occupied window tables, smiling Russian barista in neat linen apron pouring dark velvety espresso topped with rich caramel-gold crema beside a steaming glass cup of golden amber sea-buckthorn tea with delicate rising hot steam wisps and layered honey medovik cake, ornate historic Moscow domed skyline and frosted trees softly blurred through tall arched window",
+            "ar": "ultra-modern 2026 specialty coffee bar in Downtown Dubai UAE near Dubai Mall, Emirati and international customers in modern casual clothes sitting at a marble bar counter and nearby tables, barista serving a steaming dark-brown flat white and espresso to a smiling customer at the counter, floor-to-ceiling glass windows with the Burj Khalifa and modern Dubai towers softly blurred outside",
+            "zh": "ultra-modern 2026 specialty coffee bar in Beijing Sanlitun / Guomao CBD China, young Chinese customers in modern casual clothes sitting at a sleek wooden bar counter and nearby tables with laptops and phones, Chinese barista serving a steaming dark-brown americano and espresso to a smiling customer at the counter, large glass windows with modern Beijing glass towers softly blurred outside",
+            "ru": "ultra-modern 2026 specialty coffee bar in central Moscow Russia near Tverskaya / Moscow City, Russian customers in modern stylish coats sitting at a concrete-and-oak bar counter and nearby tables, Russian barista serving a steaming dark-brown cappuccino and espresso to a smiling customer at the counter, large glass windows with modern Moscow street and historic facades softly blurred outside",
         },
     ),
     CenaBase(
