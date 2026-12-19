@@ -54,7 +54,12 @@ GEMINI_GENERATE_ENDPOINT_TEMPLATE = (
 REPLICATE_MODEL_ENDPOINT_TEMPLATE = (
     "https://api.replicate.com/v1/models/{model}/predictions"
 )
+CLOUDFLARE_AI_ENDPOINT_TEMPLATE = (
+    "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
+)
 
+DEFAULT_CLOUDFLARE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+DEFAULT_CLOUDFLARE_STEPS = 8
 DEFAULT_NANOGPT_MODEL = "seedream-v4"
 DEFAULT_GOOGLE_MODEL = "imagen-3.0-generate-002"
 # Nano Banana = modelo de imagem do Gemini (API oficial generateContent do Google AI Studio).
@@ -64,13 +69,19 @@ MAX_IMAGE_SIDE_PX = 1080
 TARGET_MAX_BYTES = 150 * 1024
 
 ANTI_DISTORTION_SUFFIX = (
-    "3:2 landscape framing, candid authentic 35mm DSLR documentary photograph, 50mm lens f/2.8, "
+    "3:2 landscape framing, medium-wide cinematic candid authentic 35mm DSLR documentary photograph, 50mm lens f/2.8, "
+    "prioritizing one clearly framed main subject in a relaxed natural pose avoiding complex hand-to-tool interactions or tight close-ups of fingers and faces, "
     "natural realistic lighting and skin texture, relaxed natural hand anatomy, "
     "vibrant authentic culinary, beverage and environmental color fidelity, "
-    "shallow depth of field background with soft bokeh so distant shop signs stay "
-    "naturally blurred without illegible gibberish text, photorealistic editorial style, "
+    "shallow depth of field background with soft bokeh, "
+    "strictly NO signs, NO billboards, NO readable text, NO lettering, NO watermarks, "
+    "no gibberish text, photorealistic editorial style, "
     "no 3D CGI plastic look, no warped geometry, no extra limbs or distorted faces."
 )
+
+
+class ErroLimiteCotaDiaria(RuntimeError):
+    """Sinaliza limite diário ou rate-limit (HTTP 429) para pausa segura preservando progresso."""
 
 
 @dataclass(frozen=True)
@@ -154,13 +165,14 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="barbeiro/barber_in_newyork.jpg",
         subpath_template="barbeiro/barber-in-{city}",
         cena_base_en=(
-            "Inside a welcoming modern men's barbershop, friendly local barber trimming "
-            "a customer's beard and hair beside warm mirror lights, medium shot"
+            "Inside a bright contemporary 2026 men's barbershop with classic leather barber chairs, "
+            "warm illuminated mirrors and neat grooming counter, one friendly local barber standing beside a classic chair "
+            "in a relaxed welcoming natural pose (arms resting naturally, no complex hand-tool interaction) with smiling clients seated in soft background"
         ),
         detalhes_culturais={
-            "ar": "upscale contemporary men's grooming salon in Dubai Marina, Emirati client chatting naturally with an attentive Arab barber in crisp black apron",
-            "zh": "clean minimalist men's barbershop in Beijing Sanlitun, stylish Chinese barber using scissors neatly while client sits comfortably in leather chair",
-            "ru": "warm modern barbershop near Tverskaya in Moscow, bearded Russian barber smiling calmly while consulting a young male client in wool sweater",
+            "ar": "upscale bright contemporary men's grooming barbershop in Dubai Marina UAE with warm stone and glass windows, welcoming Arab barber in crisp black apron smiling calmly beside a classic leather chair with other seated clients in background bokeh",
+            "zh": "clean bright minimalist 2026 men's barbershop in Beijing Sanlitun China with sleek wood and modern mirrors, welcoming Chinese barber in clean dark apron smiling naturally beside a classic barber chair while seated clients relax in background",
+            "ru": "bright warm contemporary 2026 men's barbershop near Tverskaya in Moscow Russia with classic leather chairs and tall street windows, friendly Russian barber in clean apron smiling naturally beside a barber chair with customers waiting in background",
         },
     ),
     CenaBase(
@@ -414,13 +426,14 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="lazer-e-entretenimento/indo-para-o-zoologico/at_the_zoo_in_new_york.jpg",
         subpath_template="lazer-e-entretenimento/indo-para-o-zoologico/at-the-zoo-in-{city}",
         cena_base_en=(
-            "Sunlit botanical zoological park walkway and ticket gate, cheerful park attendant "
-            "greeting visitors near lush trees and natural wildlife enclosure background"
+            "Lively sunlit botanical zoological park walkway bustling with life, a cheerful uniformed zookeeper "
+            "standing beside lush open-air wildlife enclosures where recognizable animals are clearly visible being "
+            "safely fed greens by delighted children and families while other park visitors enjoy snacks and cold drinks nearby"
         ),
         detalhes_culturais={
-            "ar": "sunlit landscaped safari wildlife park entrance in Dubai with acacia palms, limestone gate and friendly guide smiling outdoors",
-            "zh": "lush green morning walkway inside Beijing Zoo near bamboo grove and stone bridge, cheerful attendant welcoming visitors",
-            "ru": "sunny leafy courtyard near historic brick arch inside Moscow Zoo during crisp late spring, friendly guide holding park map",
+            "ar": "sunlit vibrant Dubai Safari Park UAE walkway framed by date palms and warm sandstone paths, cheerful uniformed zookeeper smiling beside a lush savanna terrace where tall giraffes lean down gently to eat fresh leaves offered by excited children and parents, with antelopes grazing behind and happy park visitors enjoying cold drinks and snacks at shaded benches nearby",
+            "zh": "lush lively morning walkway inside Beijing Zoo China surrounded by green bamboo groves and stone garden bridges, cheerful uniformed zookeeper smiling beside an open natural enclosure where adorable giant pandas munch bamboo clearly visible as delighted children and families watch and enjoy snacks along shaded benches",
+            "ru": "vibrant sunlit green courtyard walkway inside Moscow Zoo Russia surrounded by birch trees and natural enclosures, friendly uniformed zookeeper smiling beside a scenic habitat where giraffes and gentle deer eat greens offered safely by smiling children while families stroll and enjoy snacks nearby",
         },
     ),
     CenaBase(
@@ -432,13 +445,14 @@ CENAS_BASE: Tuple[CenaBase, ...] = (
         subpath_en="lazer-e-entretenimento/parques-de-diversoes/amusement_parks_in_newyork.jpg",
         subpath_template="lazer-e-entretenimento/parques-de-diversoes/amusement-parks-in-{city}",
         cena_base_en=(
-            "Joyful amusement theme park walkway at golden sunset with glowing Ferris wheel "
-            "blurred in sky background and friendly staff greeting visitors at entrance booth"
+            "Joyful lively amusement theme park promenade at golden sunlight full of families and laughing children "
+            "playing and walking past colorful rides, carousel lights and a towering glowing Ferris wheel in background, "
+            "friendly uniformed park attendant welcoming visitors in relaxed natural pose"
         ),
         detalhes_culturais={
-            "ar": "colorful twilight theme park promenade in Dubai with ornate lit Ferris wheel and warm festival lanterns softly blurred",
-            "zh": "bright colorful theme park plaza in Beijing with roller coaster loops and Ferris wheel glowing under clear blue afternoon sky",
-            "ru": "cheerful modern amusement park promenade in Moscow at golden hour with tall lit Ferris wheel rising above treetops",
+            "ar": "vibrant golden-twilight waterfront theme park promenade in Dubai UAE with happy children playing and families strolling beneath palm lights beside a colorful carousel and giant illuminated Ferris wheel over coastal skyline",
+            "zh": "bright lively theme park plaza in Beijing China under clear blue afternoon sky with laughing children and families enjoying colorful rides, balloons, roller coaster loops and a towering Ferris wheel in background",
+            "ru": "cheerful sunlit modern amusement park promenade in Moscow Russia at golden hour with joyful children playing and strolling with parents beside bright rides and a tall lit Ferris wheel rising above lush birch treetops",
         },
     ),
     CenaBase(
@@ -1276,13 +1290,83 @@ def gerar_imagem_via_replicate(
     return img_resp.content
 
 
+def gerar_imagem_via_cloudflare(
+    prompt: str,
+    api_token: str,
+    account_id: str,
+    model: str = DEFAULT_CLOUDFLARE_MODEL,
+    steps: int = DEFAULT_CLOUDFLARE_STEPS,
+    session: Optional[Any] = None,
+    timeout: float = 180.0,
+) -> bytes:
+    """Gera imagem via Cloudflare Workers AI REST API (`@cf/black-forest-labs/flux-1-schnell`)."""
+    if not account_id or not api_token:
+        raise RuntimeError(
+            "Credenciais CF_ACCOUNT_ID e CF_API_TOKEN são obrigatórias para Cloudflare Workers AI."
+        )
+    http = session or requests
+    url = CLOUDFLARE_AI_ENDPOINT_TEMPLATE.format(account_id=account_id, model=model)
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "prompt": prompt,
+        "steps": max(1, min(8, int(steps))),
+    }
+    resp = http.post(url, headers=headers, json=payload, timeout=timeout)
+    if resp.status_code == 429:
+        raise ErroLimiteCotaDiaria(
+            "HTTP 429: cota gratuita diária (10.000 neurons/dia) da Cloudflare Workers AI atingida."
+        )
+    if resp.status_code >= 400:
+        texto_err = (resp.text or "")[:300]
+        if any(k in texto_err.lower() for k in ("429", "quota", "rate limit", "neurons")):
+            raise ErroLimiteCotaDiaria(
+                f"Limite de cota na Cloudflare Workers AI (HTTP {resp.status_code}): {texto_err}"
+            )
+        raise RuntimeError(
+            f"Erro HTTP {resp.status_code} na Cloudflare Workers AI: {texto_err}"
+        )
+
+    content_type = (getattr(resp, "headers", None) or {}).get("Content-Type", "").lower()
+    if content_type.startswith("image/"):
+        return resp.content
+
+    body = resp.json()
+    if body.get("success") is False:
+        erros_txt = str(body.get("errors") or body)[:300]
+        if any(k in erros_txt.lower() for k in ("429", "quota", "rate limit", "neurons")):
+            raise ErroLimiteCotaDiaria(f"Limite Cloudflare Workers AI: {erros_txt}")
+        raise RuntimeError(f"Cloudflare Workers AI retornou erro: {erros_txt}")
+
+    result = body.get("result")
+    if isinstance(result, dict) and result.get("image"):
+        return base64.b64decode(result["image"])
+    if isinstance(body.get("image"), str):
+        return base64.b64decode(body["image"])
+    raise RuntimeError(f"Resposta inesperada da Cloudflare Workers AI: {str(body)[:250]}")
+
+
 def _chamar_provedor_imagem(
     provedor: str,
     prompt: str,
     api_key: str,
     modelo: str,
+    *,
+    cf_account_id: str = "",
+    cf_steps: int = DEFAULT_CLOUDFLARE_STEPS,
 ) -> bytes:
     """Despacha geração de imagem para o provedor configurado."""
+    if provedor == "cloudflare":
+        acct = cf_account_id or ler_chave_env("CF_ACCOUNT_ID")
+        return gerar_imagem_via_cloudflare(
+            prompt,
+            api_token=api_key,
+            account_id=acct,
+            model=modelo,
+            steps=cf_steps,
+        )
     if provedor == "nanogpt":
         return gerar_imagem_via_nanogpt(prompt, api_key=api_key, model=modelo)
     if provedor == "google":
@@ -1397,11 +1481,11 @@ def gerar_documento_catalogo(
         "",
         "| Estratégia | Custo para `135` Imagens | Automático via Terminal? | Risco de Bloqueio / Distorção | Recomendação |",
         "| :--- | :---: | :---: | :---: | :--- |",
+        "| **Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`)** | **`$0,00` (até `10.000 neurons/dia`)** | **Sim (`--provedor cloudflare --executar`)** | Zero bloqueio · Parada segura em `HTTP 429` + Pillow `<150KB` | **Padrão gratuito recomendado (`--amostras 3` primeiro)** |",
         "| **Nano Banana Integrado (`image-generator` no chat)** | **Incluído no plano IDE** *(consome cota Antigravity)* | Parcial *(lotes curados no chat + compressão automática)* | Zero bloqueio · **Inspeção visual imediata** | Ideal para amostras-piloto e lotes curados com checagem visual |",
-        "| **Google Flow PRO (Manual `10 em 10`)** | **`$0,00` extra** *(usa créditos Flow PRO)* | Não *(copiar/colar com `--imprimir-lote`)* | Zero bloqueio · Qualidade Imagen excelente | **Recomendado para economizar créditos após aprovar amostras** |",
-        "| **NanoGPT API (`Seedream` / `Imagen Fast`)** | **~`$2,43 – $2,70` USD** | **Sim (`--executar`)** | Zero bloqueio · Otimização automática `<150KB` | **Melhor custo-benefício automático pós-tradução** |",
-        "| **NanoGPT API (`Flux Pro` / `Nano Banana`)** | **~`$4,05 – $5,94` USD** | **Sim (`--executar`)** | Qualidade premium · Custo intermediário | Opcional se houver saldo folgado |",
-        "| **DALL-E 3 (OpenAI)** | `$5,40 – $10,80` USD | Sim | Mais caro + pele com aspecto plástico/CGI | **Evitar** neste lote |",
+        "| **Google Flow PRO (Manual `10 em 10`)** | **`$0,00` extra** *(usa créditos Flow PRO)* | Não *(copiar/colar com `--imprimir-lote`)* | Zero bloqueio · Qualidade Imagen excelente | **Alternativa manual $0 extra (`--imprimir-lote` + `--otimizar-existentes`)** |",
+        "| **Replicate (`black-forest-labs/flux-schnell`)** | **~`$0,40` USD** *(ou cota inicial gratuita)* | **Sim (`--provedor replicate --executar`)** | Zero bloqueio · Reserva automática (`--fallback replicate`) | Boa reserva automática caso acabe a cota diária |",
+        "| **NanoGPT API (`Seedream` / `Nano Banana 3`)** | **~`$3,27 – $4,30` USD** | **Sim (`--provedor nanogpt --executar`)** | Zero bloqueio · Otimização automática `<150KB` | Opcional se houver saldo NanoGPT |",
         "",
         "---",
         "",
@@ -1423,24 +1507,25 @@ def gerar_documento_catalogo(
         "# 1. Simulação 100% grátis (custo $0,00) conferindo os 135 destinos em assets/icons:",
         "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --dry-run",
         "",
-        "# 2. Consultar modelos de imagem e preços atualizados na NanoGPT:",
-        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --listar-modelos",
+        "# 2. Gerar 3 amostras balanceadas (1 Dubai, 1 Pequim, 1 Moscou) via Cloudflare Workers AI (GRÁTIS):",
+        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --amostras 3 --executar",
         "",
-        "# 3. Piloto real de 3 imagens (1 de Dubai, 1 de Pequim, 1 de Moscou) após terminar traduções:",
-        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --executar --limite 1 --idioma ar",
+        "# 3. Após aprovar as amostras, gerar o restante via Cloudflare Workers AI (pula existentes e para com segurança em HTTP 429):",
+        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --executar",
+        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --idioma zh --executar",
         "",
-        "# 4. Lote completo de 1 idioma (45 imagens) ou todos (135 imagens), pulando arquivos já existentes:",
-        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --executar --idioma ar --modelo seedream-v4",
-        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --executar --formato webp --modelo seedream-v4",
-        "# 5. Fluxo Manual Recomendado (10 em 10 no Google Flow, custo $0 extra):",
+        "# 4. Alternativa paga/reserva (NanoGPT / Nano Banana / Replicate):",
+        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --provedor nanogpt --modelo nano-banana-3 --fallback replicate --idioma ar --inicio 1 --limite 10 --executar",
+        "",
+        "# 5. Fluxo Manual / Download Manual (10 em 10 no Google Flow, custo $0 extra):",
         "#    a) Exibir exatamente 10 prompts prontos para copiar no terminal (ex.: Lote 1 de ar = cenas 01..10):",
-        "python h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --idioma ar --imprimir-lote 1 --tamanho-lote 10",
+        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --idioma ar --imprimir-lote 1 --tamanho-lote 10",
         "",
         "#    b) Conferir progresso e quais assets já estão salvos em assets/icons/:",
-        "python h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --status",
+        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --status",
         "",
         "#    c) Recomprimir arquivos salvos manualmente do Flow para <= 1080px e < 150 KB:",
-        "python h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --otimizar-existentes",
+        "h:\\FluentliV2\\Fluentli_Automacao\\.venv\\Scripts\\python.exe h:\\FluentliV2\\Fluentli_Automacao\\gerar_imagens_content.py --otimizar-existentes",
         "```",
         "",
         "> **Passo seguinte depois das 135 imagens geradas:** criar os blocos `'ar'`, `'zh'` e `'ru'` dentro de `SCENARIO_DATA` em [`constants/content.ts`](../../../constants/content.ts) (e chaves em `locales/`) ligando cada `require('../assets/icons/...')` exatamente aos caminhos abaixo.",
@@ -1484,6 +1569,39 @@ def gerar_documento_catalogo(
     return output_path
 
 
+def selecionar_amostras_balanceadas(
+    itens: List[Dict[str, Any]],
+    quantidade: int,
+    *,
+    inicio: int = 1,
+    sobrescrever: bool = False,
+) -> List[Dict[str, Any]]:
+    """Seleciona N itens pendentes distribuídos igualmente entre os idiomas (round-robin)."""
+    qtd = max(0, int(quantidade))
+    if qtd == 0:
+        return []
+    filas: Dict[str, List[Dict[str, Any]]] = {}
+    ordem_idiomas: List[str] = []
+    for it in itens:
+        if it["numero_cena"] < inicio:
+            continue
+        destino = Path(it["caminho_absoluto"])
+        if destino.exists() and destino.stat().st_size > 0 and not sobrescrever:
+            continue
+        cod = it["idioma"]
+        if cod not in filas:
+            filas[cod] = []
+            ordem_idiomas.append(cod)
+        filas[cod].append(it)
+
+    escolhidos: List[Dict[str, Any]] = []
+    while len(escolhidos) < qtd and any(filas.values()):
+        for cod in ordem_idiomas:
+            if filas[cod] and len(escolhidos) < qtd:
+                escolhidos.append(filas[cod].pop(0))
+    return escolhidos
+
+
 def executar_lote(
     itens: List[Dict[str, Any]],
     executar: bool,
@@ -1500,11 +1618,22 @@ def executar_lote(
     fallback_modelo: str = "",
     fallback_api_key: str = "",
     fallback_fn: Optional[Callable[[str], bytes]] = None,
+    amostras: Optional[int] = None,
+    cf_account_id: str = "",
+    cf_steps: int = DEFAULT_CLOUDFLARE_STEPS,
 ) -> Dict[str, Any]:
     """Executa simulação (`dry-run`) ou geração real via API oficial com retomada idempotente."""
-    selecionados = [it for it in itens if it["numero_cena"] >= inicio]
-    if limite is not None:
-        selecionados = selecionados[: max(0, limite)]
+    if amostras is not None:
+        selecionados = selecionar_amostras_balanceadas(
+            itens,
+            amostras,
+            inicio=inicio,
+            sobrescrever=sobrescrever,
+        )
+    else:
+        selecionados = [it for it in itens if it["numero_cena"] >= inicio]
+        if limite is not None:
+            selecionados = selecionados[: max(0, limite)]
 
     geradas = 0
     geradas_fallback = 0
@@ -1512,10 +1641,13 @@ def executar_lote(
     simuladas = 0
     otimizadas_pil = 0
     bytes_totais = 0
+    interrompido_por_cota = False
+    proxima_cena_pendente = ""
+    arquivos_gerados: List[str] = []
 
     for idx, item in enumerate(selecionados, start=1):
         destino = Path(item["caminho_absoluto"])
-        if destino.exists() and not sobrescrever:
+        if destino.exists() and destino.stat().st_size > 0 and not sobrescrever:
             puladas += 1
             print(f"[PULADO] {item['ordem_global']:03d} -> {item['caminho_relativo']} (já existe)")
             continue
@@ -1532,30 +1664,58 @@ def executar_lote(
             if gerador_fn is not None:
                 raw_bytes = gerador_fn(item["prompt"])
             else:
-                raw_bytes = _chamar_provedor_imagem(provedor, item["prompt"], api_key, modelo)
+                raw_bytes = _chamar_provedor_imagem(
+                    provedor,
+                    item["prompt"],
+                    api_key,
+                    modelo,
+                    cf_account_id=cf_account_id,
+                    cf_steps=cf_steps,
+                )
         except Exception as erro_principal:
             pode_fallback = bool(fallback_fn is not None or (fallback_provedor and fallback_api_key))
             if not pode_fallback:
+                if isinstance(erro_principal, ErroLimiteCotaDiaria):
+                    interrompido_por_cota = True
+                    proxima_cena_pendente = item["caminho_relativo"]
+                    print(
+                        f"[LIMITE DIÁRIO 429] {erro_principal}\n"
+                        f"  Progresso preservado com segurança: {geradas} geradas, {puladas} puladas. "
+                        f"Retome depois (próxima cena: {proxima_cena_pendente})."
+                    )
+                    break
                 raise
             print(
                 f"[FALLBACK -> {fallback_provedor or 'reserva'}] "
                 f"{item['caminho_relativo']} ({erro_principal})"
             )
-            if fallback_fn is not None:
-                raw_bytes = fallback_fn(item["prompt"])
-            else:
-                modelo_fb = fallback_modelo or _modelo_padrao_provedor(fallback_provedor or "")
-                raw_bytes = _chamar_provedor_imagem(
-                    fallback_provedor or "",
-                    item["prompt"],
-                    fallback_api_key,
-                    modelo_fb,
+            try:
+                if fallback_fn is not None:
+                    raw_bytes = fallback_fn(item["prompt"])
+                else:
+                    modelo_fb = fallback_modelo or _modelo_padrao_provedor(fallback_provedor or "")
+                    raw_bytes = _chamar_provedor_imagem(
+                        fallback_provedor or "",
+                        item["prompt"],
+                        fallback_api_key,
+                        modelo_fb,
+                        cf_account_id=cf_account_id,
+                        cf_steps=cf_steps,
+                    )
+            except ErroLimiteCotaDiaria as erro_fb:
+                interrompido_por_cota = True
+                proxima_cena_pendente = item["caminho_relativo"]
+                print(
+                    f"[LIMITE DIÁRIO 429 NO FALLBACK] {erro_fb}\n"
+                    f"  Progresso preservado com segurança: {geradas} geradas, {puladas} puladas."
                 )
+                break
             geradas_fallback += 1
 
         tamanho, usou_pil = otimizar_e_salvar_imagem(raw_bytes, destino, formato=formato)
         geradas += 1
         bytes_totais += tamanho
+        arquivos_gerados.append(item["caminho_relativo"])
         if usou_pil:
             otimizadas_pil += 1
         print(
@@ -1574,11 +1734,15 @@ def executar_lote(
         "otimizadas_pil": otimizadas_pil,
         "bytes_totais": bytes_totais,
         "pil_disponivel": Image is not None,
+        "interrompido_por_cota": interrompido_por_cota,
+        "proxima_cena_pendente": proxima_cena_pendente,
+        "arquivos_gerados": arquivos_gerados,
     }
 
 
 def _modelo_padrao_provedor(provedor: str) -> str:
     return {
+        "cloudflare": DEFAULT_CLOUDFLARE_MODEL,
         "nanogpt": DEFAULT_NANOGPT_MODEL,
         "google": DEFAULT_GOOGLE_MODEL,
         "nanobanana": DEFAULT_NANOBANANA_MODEL,
@@ -1588,6 +1752,12 @@ def _modelo_padrao_provedor(provedor: str) -> str:
 
 def _resolver_chave_provedor(provedor: str) -> tuple[str, str]:
     """Retorna `(nome_env_esperado, valor_chave)` para o provedor escolhido."""
+    if provedor == "cloudflare":
+        acct = ler_chave_env("CF_ACCOUNT_ID")
+        token = ler_chave_env("CF_API_TOKEN")
+        if not acct:
+            return "CF_ACCOUNT_ID", ""
+        return "CF_API_TOKEN", token
     if provedor == "nanogpt":
         return "NANOGPT_API_KEY", ler_chave_env("NANOGPT_API_KEY")
     if provedor == "replicate":
@@ -1614,20 +1784,32 @@ def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--provedor",
-        choices=["nanogpt", "google", "nanobanana", "replicate"],
-        default="nanogpt",
-        help="API principal com --executar: nanogpt, nanobanana (GEMINI_API_KEY), replicate (REPLICATE_API_TOKEN) ou google.",
+        choices=["cloudflare", "nanogpt", "google", "nanobanana", "replicate"],
+        default="cloudflare",
+        help="API principal com --executar: cloudflare (padrão gratuito), nanogpt, nanobanana, replicate ou google.",
     )
     parser.add_argument(
         "--modelo",
         default="",
-        help="Slug do modelo principal (ex.: nano-banana-3, seedream-v4, black-forest-labs/flux-schnell).",
+        help="Slug do modelo principal (padrão Cloudflare: @cf/black-forest-labs/flux-1-schnell).",
+    )
+    parser.add_argument(
+        "--steps",
+        type=int,
+        default=DEFAULT_CLOUDFLARE_STEPS,
+        help="Passos de difusão no Cloudflare flux-1-schnell (1..8, padrão: 8).",
+    )
+    parser.add_argument(
+        "--amostras",
+        type=int,
+        default=None,
+        help="Gera apenas N amostras pendentes distribuídas entre idiomas (ex.: --amostras 3 = 1 ar, 1 zh, 1 ru).",
     )
     parser.add_argument(
         "--fallback",
-        choices=["nenhum", "replicate", "nanogpt", "nanobanana"],
+        choices=["nenhum", "cloudflare", "replicate", "nanogpt", "nanobanana"],
         default="nenhum",
-        help="Provedor reserva automático caso o principal falhe/esgote saldo (ex.: --fallback replicate).",
+        help="Provedor reserva automático caso o principal falhe/esgote saldo ou cota.",
     )
     parser.add_argument(
         "--modelo-reserva",
@@ -1795,6 +1977,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         fallback_provedor=fallback_provedor,
         fallback_modelo=fallback_modelo,
         fallback_api_key=fallback_api_key,
+        amostras=args.amostras,
+        cf_account_id=ler_chave_env("CF_ACCOUNT_ID"),
+        cf_steps=args.steps,
     )
     print(f"RESUMO_LOTE: {json.dumps(resumo, ensure_ascii=False)}")
     if Image is None:

@@ -192,6 +192,76 @@ class GerarImagensContentTests(unittest.TestCase):
                 self.assertEqual(resumo["geradas_fallback"], 1)
                 reserva_ok.assert_called_once()
 
+    def test_cliente_cloudflare_base64_e_parada_segura_429(self):
+        buf = gic.io.BytesIO()
+        if gic.Image is not None:
+            gic.Image.new("RGB", (60, 40), color=(40, 80, 120)).save(buf, format="JPEG")
+            jpg_bytes = buf.getvalue()
+        else:
+            jpg_bytes = b"fake-cf-jpg"
+
+        fake_session = mock.Mock()
+        encoded = base64.b64encode(jpg_bytes).decode("ascii")
+        fake_session.post.return_value = FakeResponse(
+            status_code=200,
+            json_data={"success": True, "result": {"image": encoded}},
+        )
+        out = gic.gerar_imagem_via_cloudflare(
+            "prompt teste",
+            api_token="cf_tok",
+            account_id="acct123",
+            session=fake_session,
+        )
+        self.assertEqual(out, jpg_bytes)
+        url = fake_session.post.call_args[0][0]
+        self.assertEqual(
+            url,
+            "https://api.cloudflare.com/client/v4/accounts/acct123/ai/run/@cf/black-forest-labs/flux-1-schnell",
+        )
+        sent_payload = fake_session.post.call_args.kwargs.get("json") or {}
+        self.assertEqual(sent_payload.get("steps"), 8)
+        self.assertIn("strictly NO signs", gic.ANTI_DISTORTION_SUFFIX)
+
+        fake_session.post.return_value = FakeResponse(status_code=429, text="quota exceeded")
+        with self.assertRaises(gic.ErroLimiteCotaDiaria):
+            gic.gerar_imagem_via_cloudflare(
+                "prompt teste",
+                api_token="cf_tok",
+                account_id="acct123",
+                session=fake_session,
+            )
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with mock.patch.object(gic, "ICONS_DIR", Path(tmp_dir)):
+                itens = gic.construir_catalogo_completo(idiomas=["ar", "zh", "ru"])
+                amostras = gic.selecionar_amostras_balanceadas(itens, 3)
+                self.assertEqual([a["idioma"] for a in amostras], ["ar", "zh", "ru"])
+
+                chamadas = {"n": 0}
+                def fake_gen(_prompt):
+                    chamadas["n"] += 1
+                    if chamadas["n"] == 2:
+                        raise gic.ErroLimiteCotaDiaria("HTTP 429 cota diaria")
+                    return jpg_bytes
+
+                resumo = gic.executar_lote(
+                    itens=itens,
+                    executar=True,
+                    provedor="cloudflare",
+                    modelo=gic.DEFAULT_CLOUDFLARE_MODEL,
+                    api_key="cf_tok",
+                    formato="jpg",
+                    limite=None,
+                    inicio=1,
+                    atraso=0,
+                    sobrescrever=False,
+                    gerador_fn=fake_gen,
+                    amostras=3,
+                )
+                self.assertEqual(resumo["geradas"], 1)
+                self.assertTrue(resumo["interrompido_por_cota"])
+                self.assertTrue(bool(resumo["proxima_cena_pendente"]))
+
     def test_export_prompts_escreve_documento_completo_com_135_entradas(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             doc_path = Path(tmp_dir) / "catalogo.md"
