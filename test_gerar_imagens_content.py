@@ -221,7 +221,7 @@ class GerarImagensContentTests(unittest.TestCase):
         sent_payload = fake_session.post.call_args.kwargs.get("json") or {}
         self.assertEqual(sent_payload.get("num_steps"), 25)
         self.assertEqual(sent_payload.get("width"), 768)
-        self.assertEqual(sent_payload.get("height"), 1024)
+        self.assertEqual(sent_payload.get("height"), 1152)
         self.assertIn("text", sent_payload.get("negative_prompt", ""))
         self.assertIn("strictly NO signs", gic.ANTI_DISTORTION_SUFFIX)
 

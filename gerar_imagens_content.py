@@ -61,7 +61,7 @@ CLOUDFLARE_AI_ENDPOINT_TEMPLATE = (
 DEFAULT_CLOUDFLARE_MODEL = "@cf/leonardo/phoenix-1.0"
 DEFAULT_CLOUDFLARE_STEPS = 25
 DEFAULT_CLOUDFLARE_WIDTH = 768
-DEFAULT_CLOUDFLARE_HEIGHT = 1024
+DEFAULT_CLOUDFLARE_HEIGHT = 1152
 DEFAULT_NEGATIVE_PROMPT = (
     "posing for camera, staring directly at camera, static stiff portrait, empty deserted street, "
     "text, letters, words, signs, billboards, banners, license plate text, watermarks, logos, "
@@ -77,7 +77,7 @@ MAX_IMAGE_SIDE_PX = 1080
 TARGET_MAX_BYTES = 150 * 1024
 
 ANTI_DISTORTION_SUFFIX = (
-    "3:4 vertical portrait card framing (slightly wider sides to capture surrounding street life and architecture), "
+    "2:3 vertical portrait framing (mobile card aspect ratio), "
     "environmental wide-angle 35mm DSLR candid documentary photojournalism, f/2.8, "
     "pure unposed live action captured mid-motion, nobody posing or looking at the camera, "
     "lively bustling public atmosphere full of natural local movement, realistic natural daylight and skin textures, "
@@ -1243,7 +1243,7 @@ def gerar_imagem_via_nanobanana(
     prompt: str,
     api_key: str,
     model: str = DEFAULT_NANOBANANA_MODEL,
-    aspect_ratio: str = "3:4",
+    aspect_ratio: str = "2:3",
     session: Optional[Any] = None,
     timeout: float = 180.0,
 ) -> bytes:
@@ -1275,7 +1275,7 @@ def gerar_imagem_via_replicate(
     prompt: str,
     api_key: str,
     model: str = DEFAULT_REPLICATE_MODEL,
-    aspect_ratio: str = "3:4",
+    aspect_ratio: str = "2:3",
     session: Optional[Any] = None,
     timeout: float = 180.0,
 ) -> bytes:
