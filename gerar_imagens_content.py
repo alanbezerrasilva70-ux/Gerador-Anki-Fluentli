@@ -61,8 +61,9 @@ CLOUDFLARE_AI_ENDPOINT_TEMPLATE = (
 DEFAULT_CLOUDFLARE_MODEL = "@cf/leonardo/phoenix-1.0"
 DEFAULT_CLOUDFLARE_STEPS = 25
 DEFAULT_CLOUDFLARE_WIDTH = 768
-DEFAULT_CLOUDFLARE_HEIGHT = 1152
+DEFAULT_CLOUDFLARE_HEIGHT = 1024
 DEFAULT_NEGATIVE_PROMPT = (
+    "posing for camera, staring directly at camera, static stiff portrait, empty deserted street, "
     "text, letters, words, signs, billboards, banners, license plate text, watermarks, logos, "
     "extra limbs, extra arms, extra fingers, deformed hands, distorted face, mutated anatomy, "
     "double heads, floating objects, 3D CGI render, plastic skin, cartoon, illustration, blur"
@@ -76,14 +77,13 @@ MAX_IMAGE_SIDE_PX = 1080
 TARGET_MAX_BYTES = 150 * 1024
 
 ANTI_DISTORTION_SUFFIX = (
-    "2:3 vertical portrait framing (mobile card aspect ratio), medium-wide cinematic candid authentic 35mm DSLR documentary photograph, 50mm lens f/2.8, "
-    "prioritizing one clearly framed main subject in a relaxed natural pose avoiding complex hand-to-tool interactions or tight close-ups of fingers and faces, "
-    "natural realistic lighting and skin texture, relaxed natural hand anatomy, "
-    "vibrant authentic culinary, beverage and environmental color fidelity, "
-    "shallow depth of field background with soft bokeh, "
-    "strictly NO signs, NO billboards, NO readable text, NO lettering, NO watermarks, "
-    "no gibberish text, photorealistic editorial style, "
-    "no 3D CGI plastic look, no warped geometry, no extra limbs or distorted faces."
+    "3:4 vertical portrait card framing (slightly wider sides to capture surrounding street life and architecture), "
+    "environmental wide-angle 35mm DSLR candid documentary photojournalism, f/2.8, "
+    "pure unposed live action captured mid-motion, nobody posing or looking at the camera, "
+    "lively bustling public atmosphere full of natural local movement, realistic natural daylight and skin textures, "
+    "natural hand anatomy, authentic local landmarks clearly recognizable in soft background bokeh, "
+    "strictly NO signs, NO billboards, NO readable text, NO lettering, NO watermarks, no gibberish text, "
+    "photorealistic editorial photography, no 3D CGI plastic look, no warped geometry, no extra limbs or distorted faces."
 )
 
 
@@ -1012,13 +1012,44 @@ def montar_caminho_relativo(cena: CenaBase, idioma: IdiomaAlvo, formato: str = "
     return Path(idioma.pasta_icons) / f"{rel_sem_ext}.{ext}"
 
 
+_PROMPTS_JSON_CACHE: Dict[str, Dict[str, str]] = {}
+
+
+def _carregar_prompts_json_idioma(idioma: IdiomaAlvo) -> Dict[str, str]:
+    """Lê `prompt_en` por slug a partir de `documentation/prompts_imagens_content/` (fonte única)."""
+    if idioma.codigo in _PROMPTS_JSON_CACHE:
+        return _PROMPTS_JSON_CACHE[idioma.codigo]
+    caminho_json = (
+        ROOT_DIR
+        / "documentation"
+        / "prompts_imagens_content"
+        / idioma.pasta_icons
+        / f"prompts_{idioma.codigo}_{idioma.cidade_slug}.json"
+    )
+    mapa: Dict[str, str] = {}
+    if caminho_json.exists():
+        try:
+            dados = json.loads(caminho_json.read_text(encoding="utf-8"))
+            for item in dados.get("cenas") or []:
+                slug = str(item.get("slug") or "").strip()
+                prompt_en = str(item.get("prompt_en") or "").strip()
+                if slug and prompt_en:
+                    mapa[slug] = prompt_en
+        except Exception:
+            mapa = {}
+    _PROMPTS_JSON_CACHE[idioma.codigo] = mapa
+    return mapa
+
+
 def montar_prompt_realista(cena: CenaBase, idioma: IdiomaAlvo) -> str:
-    """Constrói o prompt culturalmente adaptado com guardrails contra distorções de IA."""
+    """Constrói o prompt culturalmente adaptado usando o catálogo regional de bairros/vestimentas reais."""
+    mapa_json = _carregar_prompts_json_idioma(idioma)
+    if cena.slug_en in mapa_json:
+        return mapa_json[cena.slug_en]
     detalhe_local = cena.detalhes_culturais[idioma.codigo]
     return (
-        f"{cena.cena_base_en}. Localized in {idioma.cidade_en}: {detalhe_local}, "
-        f"{idioma.ambiente_en}, set in an upscale modern city-center or iconic tourist-district "
-        f"setting with lively natural atmosphere and people around. {ANTI_DISTORTION_SUFFIX}"
+        f"{detalhe_local}. {cena.cena_base_en}, {idioma.cidade_en}, {idioma.ambiente_en}. "
+        f"{ANTI_DISTORTION_SUFFIX}"
     )
 
 
@@ -1212,7 +1243,7 @@ def gerar_imagem_via_nanobanana(
     prompt: str,
     api_key: str,
     model: str = DEFAULT_NANOBANANA_MODEL,
-    aspect_ratio: str = "2:3",
+    aspect_ratio: str = "3:4",
     session: Optional[Any] = None,
     timeout: float = 180.0,
 ) -> bytes:
@@ -1244,7 +1275,7 @@ def gerar_imagem_via_replicate(
     prompt: str,
     api_key: str,
     model: str = DEFAULT_REPLICATE_MODEL,
-    aspect_ratio: str = "2:3",
+    aspect_ratio: str = "3:4",
     session: Optional[Any] = None,
     timeout: float = 180.0,
 ) -> bytes:
