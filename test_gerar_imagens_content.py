@@ -216,10 +216,13 @@ class GerarImagensContentTests(unittest.TestCase):
         url = fake_session.post.call_args[0][0]
         self.assertEqual(
             url,
-            "https://api.cloudflare.com/client/v4/accounts/acct123/ai/run/@cf/black-forest-labs/flux-1-schnell",
+            "https://api.cloudflare.com/client/v4/accounts/acct123/ai/run/@cf/leonardo/phoenix-1.0",
         )
         sent_payload = fake_session.post.call_args.kwargs.get("json") or {}
-        self.assertEqual(sent_payload.get("steps"), 8)
+        self.assertEqual(sent_payload.get("num_steps"), 25)
+        self.assertEqual(sent_payload.get("width"), 768)
+        self.assertEqual(sent_payload.get("height"), 1152)
+        self.assertIn("text", sent_payload.get("negative_prompt", ""))
         self.assertIn("strictly NO signs", gic.ANTI_DISTORTION_SUFFIX)
 
         fake_session.post.return_value = FakeResponse(status_code=429, text="quota exceeded")

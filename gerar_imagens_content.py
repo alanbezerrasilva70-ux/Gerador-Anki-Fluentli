@@ -58,8 +58,15 @@ CLOUDFLARE_AI_ENDPOINT_TEMPLATE = (
     "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
 )
 
-DEFAULT_CLOUDFLARE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
-DEFAULT_CLOUDFLARE_STEPS = 8
+DEFAULT_CLOUDFLARE_MODEL = "@cf/leonardo/phoenix-1.0"
+DEFAULT_CLOUDFLARE_STEPS = 25
+DEFAULT_CLOUDFLARE_WIDTH = 768
+DEFAULT_CLOUDFLARE_HEIGHT = 1152
+DEFAULT_NEGATIVE_PROMPT = (
+    "text, letters, words, signs, billboards, banners, license plate text, watermarks, logos, "
+    "extra limbs, extra arms, extra fingers, deformed hands, distorted face, mutated anatomy, "
+    "double heads, floating objects, 3D CGI render, plastic skin, cartoon, illustration, blur"
+)
 DEFAULT_NANOGPT_MODEL = "seedream-v4"
 DEFAULT_GOOGLE_MODEL = "imagen-3.0-generate-002"
 # Nano Banana = modelo de imagem do Gemini (API oficial generateContent do Google AI Studio).
@@ -1296,25 +1303,54 @@ def gerar_imagem_via_cloudflare(
     account_id: str,
     model: str = DEFAULT_CLOUDFLARE_MODEL,
     steps: int = DEFAULT_CLOUDFLARE_STEPS,
+    width: int = DEFAULT_CLOUDFLARE_WIDTH,
+    height: int = DEFAULT_CLOUDFLARE_HEIGHT,
+    negative_prompt: str = DEFAULT_NEGATIVE_PROMPT,
     session: Optional[Any] = None,
     timeout: float = 180.0,
 ) -> bytes:
-    """Gera imagem via Cloudflare Workers AI REST API (`@cf/black-forest-labs/flux-1-schnell`)."""
+    """Gera imagem via Cloudflare Workers AI REST API (Phoenix 1.0, Lucid Origin, FLUX.1/FLUX.2)."""
     if not account_id or not api_token:
         raise RuntimeError(
             "Credenciais CF_ACCOUNT_ID e CF_API_TOKEN são obrigatórias para Cloudflare Workers AI."
         )
     http = session or requests
     url = CLOUDFLARE_AI_ENDPOINT_TEMPLATE.format(account_id=account_id, model=model)
-    headers = {
-        "Authorization": f"Bearer {api_token}",
-        "Content-Type": "application/json",
-    }
-    payload = {
-        "prompt": prompt,
-        "steps": max(1, min(8, int(steps))),
-    }
-    resp = http.post(url, headers=headers, json=payload, timeout=timeout)
+    headers = {"Authorization": f"Bearer {api_token}"}
+
+    if "flux-2" in model:
+        files = {
+            "prompt": (None, prompt),
+            "width": (None, str(width)),
+            "height": (None, str(height)),
+        }
+        resp = http.post(url, headers=headers, files=files, timeout=timeout)
+    elif "flux-1-schnell" in model:
+        headers["Content-Type"] = "application/json"
+        payload = {"prompt": prompt, "steps": max(1, min(8, int(steps)))}
+        resp = http.post(url, headers=headers, json=payload, timeout=timeout)
+    elif "lucid-origin" in model:
+        headers["Content-Type"] = "application/json"
+        payload = {
+            "prompt": prompt,
+            "width": int(width),
+            "height": int(height),
+            "steps": max(1, min(40, int(steps))),
+            "guidance": 4.5,
+        }
+        resp = http.post(url, headers=headers, json=payload, timeout=timeout)
+    else:
+        # @cf/leonardo/phoenix-1.0 e modelos compativeis com negative_prompt + retrato 2:3
+        headers["Content-Type"] = "application/json"
+        payload = {
+            "prompt": prompt,
+            "negative_prompt": negative_prompt,
+            "width": int(width),
+            "height": int(height),
+            "num_steps": max(1, min(50, int(steps))),
+            "guidance": 4.5,
+        }
+        resp = http.post(url, headers=headers, json=payload, timeout=timeout)
     if resp.status_code == 429:
         raise ErroLimiteCotaDiaria(
             "HTTP 429: cota gratuita diária (10.000 neurons/dia) da Cloudflare Workers AI atingida."
