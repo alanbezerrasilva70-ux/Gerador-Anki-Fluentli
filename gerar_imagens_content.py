@@ -69,7 +69,7 @@ MAX_IMAGE_SIDE_PX = 1080
 TARGET_MAX_BYTES = 150 * 1024
 
 ANTI_DISTORTION_SUFFIX = (
-    "3:2 landscape framing, medium-wide cinematic candid authentic 35mm DSLR documentary photograph, 50mm lens f/2.8, "
+    "2:3 vertical portrait framing (mobile card aspect ratio), medium-wide cinematic candid authentic 35mm DSLR documentary photograph, 50mm lens f/2.8, "
     "prioritizing one clearly framed main subject in a relaxed natural pose avoiding complex hand-to-tool interactions or tight close-ups of fingers and faces, "
     "natural realistic lighting and skin texture, relaxed natural hand anatomy, "
     "vibrant authentic culinary, beverage and environmental color fidelity, "
@@ -1205,7 +1205,7 @@ def gerar_imagem_via_nanobanana(
     prompt: str,
     api_key: str,
     model: str = DEFAULT_NANOBANANA_MODEL,
-    aspect_ratio: str = "3:2",
+    aspect_ratio: str = "2:3",
     session: Optional[Any] = None,
     timeout: float = 180.0,
 ) -> bytes:
@@ -1237,7 +1237,7 @@ def gerar_imagem_via_replicate(
     prompt: str,
     api_key: str,
     model: str = DEFAULT_REPLICATE_MODEL,
-    aspect_ratio: str = "3:2",
+    aspect_ratio: str = "2:3",
     session: Optional[Any] = None,
     timeout: float = 180.0,
 ) -> bytes:
